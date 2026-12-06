@@ -32,21 +32,22 @@ allotted to one of two daughters by an independent fair coin.
 
 The five sections follow Theorems 1 to 5 of the paper.
 
-* Section 1, *thermodynamic balance*: stoichiometry, cycle affinity, and
-  count-level detailed balance at `b = 1` for every number of slots.
+* Section 1, *thermodynamic balance*: stoichiometry, log cycle affinity,
+  weighted edge balance at unit fuel activity, and a three-edge circuit test.
 * Section 2, *concentration capacity*: the concentration needed to hold a
-  contrast, the exact capacity of a shared and of a local volume, a washout
-  time bound and the single-slot Lyapunov function.
-* Section 3, *emergence and shared-volume heredity*: the geometric-mean
-  energy identity, uniform word selection, the linear return, and the
-  logarithmic copy law with its matching lower bound.
-* Section 4, *bounded-density phases*: sublinear contraction, the
-  bulk-exchange size threshold, the share potential, and a pair of site
-  assignments with equal marginals whose joint failure probabilities differ
-  by exactly one half.
+  contrast, shared and local stationary capacities, washout time, and the
+  single-slot Lyapunov derivative and its damping on the polarized branch.
+* Section 3, *emergence and shared-volume heredity*: the shared energy
+  derivative, uniform word selection, the linearized return, and conditional
+  upper and lower bounds on the copy budget for repeated divisions.
+* Section 4, *bounded-density phases*: the linearized return at balance, the
+  bulk-exchange threshold, the share potential, and site pairings with the
+  same count and volume data and the same separate signed-excess law whose
+  joint failure probabilities differ by one half.
 * Section 5, *selection and template takeover*: growth on a perturbed ray,
-  the neutral control, encounter ranks, the uniform-phase invasion series and
-  its threshold, monomer conservation, and the throughput law.
+  ordered independent-bit laws, conditional encounter ranks, the invasion
+  threshold, monomer conservation, finite-support fixation, throughput and
+  critical fidelity.
 
 What is *not* stated here. The paper's stochastic theorems concern a
 continuous-time jump Markov process with a random division time. Their
@@ -82,11 +83,11 @@ theorem internal_cycles (a b c d : ℤ) :
     (netChange a b c d).2.2 = (0, 0) ↔ a = c + d ∧ b = c - d := by
   sorry
 
-/-- Cycle affinity. With fuel activity `b`, waste activity one and resident
-activities `x`, `y`, the reaction affinities are `log b - log x`,
-`log b - log y`, `log x + log y` and `log x - log y`. Around any internal
-cycle they sum to `2c log b`: the product of forward-to-reverse flux ratios is
-`b ^ (2c)`, and it equals one exactly at `b = 1`. -/
+/-- The log terms for the internal cycle `(c + d, c − d, c, d)` sum to `2c log b` for all real
+`b, x, y` and integer `c, d`. With positive fuel and resident activities `b, x, y` and unit
+waste activity, exponentiation gives the product of the forward-to-reverse flux ratios,
+`b^(2c)`. For `c ≠ 0` this ratio is one exactly when `b = 1`. For `c = 0` it is one for
+every positive `b`, including cycles with `d ≠ 0`. -/
 theorem cycle_affinity_law (b x y : ℝ) (c d : ℤ) :
     ((c : ℝ) + d) * (Real.log b - Real.log x) +
       ((c : ℝ) - d) * (Real.log b - Real.log y) +
@@ -101,17 +102,17 @@ def total {k : ℕ} (x y : Fin k → ℕ) : ℕ := ∑ i, (x i + y i)
 def bump {k : ℕ} (x : Fin k → ℕ) (i : Fin k) : Fin k → ℕ :=
   Function.update x i (x i + 1)
 
-/-- Equilibrium weight of the shared-pressure ensemble at pressure `D`:
-`n! D^(-n) / ∏ x_i! y_i!` with `n` the total count. -/
+/-- Unnormalized weight of the shared-pressure ensemble. -/
 noncomputable def sharedWeight {k : ℕ} (D : ℝ) (x y : Fin k → ℕ) : ℝ :=
   ((total x y).factorial : ℝ) /
     (D ^ total x y * ∏ i, (((x i).factorial : ℝ) * ((y i).factorial : ℝ)))
 
-/-- Count-level detailed balance in a shared volume, for every number of
-slots, every state and every slot. At `b = 1` the count rates are: unit
-birth `x_i`, unit loss `D x_i (x_i - 1) / n`, pair input `h (n + 1) / D`,
-pair loss `h D x_i y_i / n`, mirror exchange `ℓ x_i`. Each line equates the
-probability flux of one reaction with that of its reverse. -/
+/-- At unit fuel activity and `D > 0`, each of the four reaction edges at any slot satisfies
+the same identity. The shared weight at one endpoint times its forward rate expression
+equals the weight at the other endpoint times its reverse rate expression. These identities
+hold for real `h, ℓ`. To interpret them as equal probability fluxes, the rates must be
+nonnegative (as when `h, ℓ ≥ 0`) and the weights on the chosen state space must have a
+finite, positive sum by which they are divided. -/
 theorem shared_detailed_balance {k : ℕ} (D h ℓ : ℝ) (hD : 0 < D)
     (x y : Fin k → ℕ) (i : Fin k) :
     -- F + X_i ⇌ 2 X_i
@@ -131,11 +132,11 @@ theorem shared_detailed_balance {k : ℕ} (D h ℓ : ℝ) (hD : 0 < D)
       sharedWeight D x (bump y i) * (ℓ * ((y i : ℝ) + 1)) := by
   sorry
 
-/-- Equilibrium weight of one local phase at internal pressure `p`. -/
+/-- Unnormalized weight of one local phase at internal pressure `p`. -/
 noncomputable def slotWeight (p : ℝ) (x y : ℕ) : ℝ :=
   ((x + y).factorial : ℝ) / (p ^ (x + y) * ((x.factorial : ℝ) * (y.factorial : ℝ)))
 
-/-- Equilibrium weight of `k` independent local phases. -/
+/-- Product of the unnormalized weights of the `k` local phases. -/
 noncomputable def localWeight {k : ℕ} (p : ℝ) (x y : Fin k → ℕ) : ℝ :=
   ∏ i, slotWeight p (x i) (y i)
 
@@ -144,11 +145,12 @@ is symmetric in its two arguments, and `θ = 0` gives volume-proportional
 kinetics. -/
 noncomputable def mobility (θ : ℝ) (n n' : ℕ) : ℝ := ((max n n' : ℕ) : ℝ) ^ (-θ)
 
-/-- Count-level detailed balance for independent local phases, for every
-number of slots, every sublinear exponent `θ` and every rate perturbation
-`e_i` of the reaction `F + X_i ⇌ 2 X_i`. The local rates are the shared ones
-with `(D, n)` replaced by `(p, n_i)`; both directions of a reaction carry the
-same mobility and the same factor `1 + e_i`. -/
+/-- At unit fuel activity and `p > 0`, the product of local slot weights satisfies four
+weighted edge-balance identities for real `h, ℓ, θ` and perturbations `e_i`. The same
+mobility multiplies the two directions on each edge. Only the X birth and loss edge has the
+additional factor `1 + e_i` in both directions. Equal probability fluxes require weights
+normalized by their finite, positive sum and nonnegative rates, as when `h, ℓ ≥ 0` and
+every `e_i ≥ −1`. -/
 theorem local_detailed_balance {k : ℕ} (p h ℓ θ : ℝ) (hp : 0 < p)
     (e : Fin k → ℝ) (x y : Fin k → ℕ) (i : Fin k) :
     -- F + X_i ⇌ 2 X_i, perturbed by 1 + e_i
@@ -176,13 +178,11 @@ theorem local_detailed_balance {k : ℕ} (p h ℓ θ : ℝ) (hp : 0 < p)
         (mobility θ (x i + y i + 1) (x i + y i + 1) * (ℓ * ((y i : ℝ) + 1))) := by
   sorry
 
-/-- The defect of a prescribed volume. Let the compartment volume be a
-function of the total count with values `V₀, V₁, V₂` at totals `n, n+1, n+2`,
-and use mass-action count rates. Around the circuit *birth of X, birth of Y,
-loss of a pair* the product of forward rates over the product of reverse
-rates is `b² · V₁ / V₀`. At `b = 1` the circuit is balanced only if the
-volume does not change, which is why a volume that depends on the count must
-be treated in a pressure ensemble. -/
+/-- For positive `x, y, V₀, V₁, V₂`, the circuit consisting of an X birth, a Y birth and a pair
+loss has forward-to-reverse product ratio `b² V₁/V₀`. Here the volumes correspond to
+successive counts `n, n+1, n+2`. At `b = 1` this circuit balances exactly when `V₁ = V₀`,
+for every positive `V₂`. The paper uses this sensitivity to the first volume change to
+motivate its pressure ensemble. -/
 theorem fixed_volume_cycle_defect (b x y V₀ V₁ V₂ : ℝ)
     (hx : 0 < x) (hy : 0 < y) (h₀ : 0 < V₀) (h₁ : 0 < V₁) (h₂ : 0 < V₂) :
     ((b * x) * (b * y) * ((x + 1) * (y + 1) / V₂)) /
@@ -211,8 +211,11 @@ noncomputable def signedDrift (b ℓ p r : ℝ) : ℝ := p * r * (b - 2 * ℓ - 
 noncomputable def concentrationDrift (b h p r : ℝ) : ℝ :=
   b * p - (h + 1) / 2 * p ^ 2 + (h - 1) / 2 * (p * r) ^ 2 + 2 * h
 
-/-- Tangent identity. `G` lies below each of its tangents in `p`, with an
-explicit nonnegative gap; this is the concavity used in the capacity proof. -/
+/-- For nonzero `p, q`, let `L(p)` be the tangent at `q` to the concentration curve `G(·, ρ)`,
+with slope `2h/q² + (h−1)(1−ρ²)/2`. The exact gap is `L(p) − G(p, r) = 2h(p−q)²/(p q²) +
+(h−1)p(r²−ρ²)/2`. In the paper's regime `h > 1` with `p, q > 0`, fixing `r = ρ` makes the
+gap nonnegative, giving concavity in concentration. The same upper bound applies across
+contrasts when `r² ≥ ρ²`. -/
 theorem tangent_concavity (h ℓ p q r ρ : ℝ) (hp : p ≠ 0) (hq : q ≠ 0) :
     G h ℓ q ρ + (2 * h / q ^ 2 + (h - 1) / 2 * (1 - ρ ^ 2)) * (p - q) - G h ℓ p r =
       2 * h * (p - q) ^ 2 / (p * q ^ 2) + (h - 1) / 2 * p * (r ^ 2 - ρ ^ 2) := by
@@ -251,11 +254,10 @@ theorem local_capacity {k : ℕ} (hk : 0 < k) (word : Fin k → Bool)
       pCrit h ℓ ρ ≤ q := by
   sorry
 
-/-- **Washout below capacity.** Let the founder-aligned contrasts `r_i(t)`
-obey `(log r_i)' = G(p_i, r_i)` on `[0, T]` for arbitrary positive
-concentrations `p_i(t)` whose sum never exceeds a budget `D < k p_ρ`. If
-every slot keeps `ρ ≤ r_i ≤ 1` throughout, then
-`T ≤ log(1/ρ) / (-G(D/k, ρ))`. -/
+/-- Take `k ≥ 1`, `h > 1`, `ℓ ≥ 0`, `0 < ρ < 1` and a concentration budget `0 < D < k p_ρ`. For
+`T ≥ 0`, suppose that throughout `[0,T]` the concentrations `p_i` are positive with sum at
+most `D`, the contrasts stay in `[ρ,1]`, and the log contrasts satisfy `d(log r_i)/dt =
+G(p_i, r_i)` within the interval. Then `T ≤ log(1/ρ) / (−G(D/k, ρ))`. -/
 theorem washout_time_bound {k : ℕ} (hk : 0 < k) (h ℓ ρ D T : ℝ)
     (hh : 1 < h) (hℓ : 0 ≤ ℓ) (hρ : 0 < ρ) (hρ1 : ρ < 1)
     (hD : 0 < D) (hlow : D < (k : ℝ) * pCrit h ℓ ρ) (hT : 0 ≤ T)
@@ -269,11 +271,10 @@ theorem washout_time_bound {k : ℕ} (hk : 0 < k) (h ℓ ρ D T : ℝ)
     G h ℓ (D / k) ρ < 0 ∧ T ≤ Real.log (1 / ρ) / (-(G h ℓ (D / k) ρ)) := by
   sorry
 
-/-- **Single-slot Lyapunov function.** Along any solution of the slot
-equations `p' = b p - H p² + J u + 2h`, `u' = 2u (B - p)` with `u = d²`,
-`B = b - 2ℓ`, and `Z` the squared signed concentration of the polarized
-equilibrium, the function `V = (p - B)²/2 + (J/2)(u - Z - Z log(u/Z))` has
-derivative `-(H (p + B) - b)(p - B)²`. -/
+/-- Set `H = (h+1)/2`, `J = (h−1)/2` and `B = b−2ℓ`. At a time with `u > 0`, suppose `dp/dt = b
+p − H p² + J u + 2h` and `du/dt = 2u(B−p)`. If `Z > 0` satisfies `bB − H B² + JZ + 2h = 0`,
+the energy `V = (p−B)²/2 + (J/2)(u−Z−Z log(u/Z))` has first derivative `dV/dt =
+−(H(p+B)−b)(p−B)²`. -/
 theorem single_slot_lyapunov (b h ℓ Z : ℝ) (p u : ℝ → ℝ) (t p' u' : ℝ)
     (hpd : HasDerivAt p p' t) (hud : HasDerivAt u u' t)
     (hp' : p' = b * p t - (h + 1) / 2 * (p t) ^ 2 + (h - 1) / 2 * u t + 2 * h)
@@ -286,8 +287,9 @@ theorem single_slot_lyapunov (b h ℓ Z : ℝ) (p u : ℝ → ℝ) (t p' u' : �
       (-((h + 1) / 2 * (p t + (b - 2 * ℓ)) - b) * (p t - (b - 2 * ℓ)) ^ 2) t := by
   sorry
 
-/-- The Lyapunov damping coefficient is positive on the polarized branch,
-where `J B > 2ℓ`. -/
+/-- For the single slot, let `H = (h+1)/2`, `J = (h−1)/2` and `b = B+2ℓ`. If `p ≥ 0`, `h > 1`
+and `JB > 2ℓ`, then the damping coefficient `H(p+B)−b` is positive. Under these branch
+conditions the single-slot Lyapunov derivative is nonpositive. -/
 theorem lyapunov_damping_positive (h ℓ B p : ℝ) (hp : 0 ≤ p) (hh : 1 < h)
     (branch : 4 * ℓ < (h - 1) * B) :
     0 < (h + 1) / 2 * (p + B) - (B + 2 * ℓ) := by
@@ -314,13 +316,12 @@ noncomputable def normalizedEnergy {k : ℕ} (h p : ℝ) (P S : Fin k → ℝ) :
   (∑ i, (((P i - p) / geomMean S) ^ 2 / 2 + (h - 1) / 4 * (S i / geomMean S) ^ 2)) /
     (k : ℝ)
 
-/-- **Geometric-mean dissipation identity.** Along any solution of the
-shared-volume equations `P_i' = F_i - g P_i`, `S_i' = (b - 2ℓ - P_i - g) S_i`
-in the positive orthant, with mean density `p`, the normalized energy obeys
-
-    E' = - mean((H P_i + J p - 2ℓ) A_i²).
-
-The growth rate `g`, whose sign is not controlled, has cancelled. -/
+/-- Take `k ≥ 1`, `mean(P_i) = p > 0` and positive signed densities `S_i` at the time of
+evaluation. With `F_i` the slot production and `g = mean(F_i)/p`, suppose `dP_i/dt = F_i −
+gP_i` and `dS_i/dt = (b−2ℓ−P_i−g)S_i`. Set `H = (h+1)/2`, `J = (h−1)/2` and `A_i =
+(P_i−p)/(geometric mean of S)`. The shared-volume energy has first derivative `dE/dt =
+−mean((H P_i + J p − 2ℓ) A_i²)`. This gives `dE/dt ≤ 0` if all the displayed coefficients
+are nonnegative. -/
 theorem geometric_mean_dissipation {k : ℕ} (hk : 0 < k) (b h ℓ p : ℝ) (hp : 0 < p)
     (P S : Fin k → ℝ → ℝ) (t : ℝ)
     (hS : ∀ i, 0 < S i t) (hmean : ∑ i, P i t = (k : ℝ) * p)
@@ -360,9 +361,9 @@ theorem centered_mode_lyapunov (L q : ℝ) (hL : 0 < L) (hq : q ≠ 0) :
     0 < 4 * L * q ^ 2 := by
   sorry
 
-/-- **Sufficient copy number.** If the probability of a first failure grows
-by at most `C k e^(-cM)` per inspected division, then `T` divisions fail with
-probability at most `δ` as soon as `c M ≥ log(C k T / δ)`. -/
+/-- Let `k, T` be positive integers, `C, δ > 0`, and `c, M` real. Suppose `fail(0) = 0` and
+`fail(n+1) ≤ fail(n) + C k exp(−cM)` for every `n`. If `log(C k T/δ) ≤ cM`, then `fail(T) ≤
+δ`. Applying this to cumulative mission failure requires the per-division bound. -/
 theorem mission_copy_budget (fail : ℕ → ℝ) (C c M δ : ℝ) (k T : ℕ)
     (hC : 0 < C) (hk : 0 < k) (hT : 0 < T) (hδ : 0 < δ)
     (zero : fail 0 = 0)
@@ -386,10 +387,11 @@ theorem slot_survival_bound {k : ℕ} (hk : 0 < k) (n : Fin k → ℕ) (M : ℕ)
       Real.exp (-(k : ℝ) * (2 : ℝ) ^ (-(2 * (M : ℝ) + 1 / (k : ℝ)))) := by
   sorry
 
-/-- **Necessary copy number.** If a `T`-division mission succeeds with
-probability at least `1 - δ`, then
-`2M ≥ log₂(kT / (-log(1 - δ))) - 1/k`. Together with `mission_copy_budget`
-this fixes the copy cost at order `log(kT/δ)`. -/
+/-- For positive integers `k, T`, a natural copy count `M` and `0 < δ < 1`, assume `1−δ ≤
+[exp(−k 2^(−(2M+1/k)))]^T`. Then `2M ≥ log₂(kT/[−log(1−δ)]) − 1/k`. For a mission
+satisfying both this success bound and the failure recurrence in `mission_copy_budget`, the
+bounds give matching logarithmic order as `kT/δ` grows with fixed positive `C, c`
+independent of `k, T, δ` and `0 < δ ≤ 1/2`. In this range `δ ≤ −log(1−δ) ≤ 2δ`. -/
 theorem copy_lower_bound (k T M : ℕ) (hk : 0 < k) (hT : 0 < T) (δ : ℝ)
     (hδ : 0 < δ) (hδ1 : δ < 1)
     (mission : 1 - δ ≤
@@ -399,9 +401,8 @@ theorem copy_lower_bound (k T M : ℕ) (hk : 0 < k) (hT : 0 < T) (δ : ℝ)
 
 /-! ## Section 4. Bounded-density phases (Theorem 3) -/
 
-/-- Growth of a local phase with sublinear mobility: the solution of
-`u' = λ u^(1-θ)` is `u(t) = (u₀^θ + θ λ t)^(1/θ)`. Thus `u^θ` gains the same
-increment in every slot. -/
+/-- For `θ > 0` and `u₀ > 0`, the explicit trajectory `u(t) = (u₀^θ + θ λ t)^(1/θ)` has first
+derivative `du/dt = λ u(t)^(1−θ)` wherever `u₀^θ + θ λ t > 0`. -/
 theorem sublinear_growth_law (θ lam u₀ t : ℝ) (hθ : 0 < θ) (hu : 0 < u₀)
     (hpos : 0 < u₀ ^ θ + θ * lam * t) :
     HasDerivAt (fun s => (u₀ ^ θ + θ * lam * s) ^ (1 / θ))
@@ -412,8 +413,9 @@ theorem sublinear_growth_law (θ lam u₀ t : ℝ) (hθ : 0 < θ) (hu : 0 < u₀
 compartment whose mean slot doubles from one to two. -/
 noncomputable def doublingMap (θ u₀ : ℝ) : ℝ := (u₀ ^ θ + (2 : ℝ) ^ θ - 1) ^ (1 / θ) / 2
 
-/-- **Sublinear contraction.** The balanced state is fixed and a size
-displacement is multiplied by exactly `2^(-θ) < 1` per cycle. -/
+/-- For `θ > 0`, the doubling map fixes the balanced size `1`. Its derivative there is
+`2^(−θ)`, strictly between zero and one. This is the multiplier for the linearized return
+at balance. -/
 theorem sublinear_share_contraction (θ : ℝ) (hθ : 0 < θ) :
     doublingMap θ 1 = 1 ∧ HasDerivAt (doublingMap θ) ((2 : ℝ) ^ (-θ)) 1 ∧
       0 < (2 : ℝ) ^ (-θ) ∧ (2 : ℝ) ^ (-θ) < 1 := by
@@ -425,9 +427,10 @@ theorem contrast_multiplier (a lam : ℝ) (ha : 0 < a) (hl : 0 < lam) :
       (2 : ℝ) ^ (-2 * a / lam) < 1 := by
   sorry
 
-/-- **Triangular return.** A cut map with contrast multiplier `μ < 1`, size
-multiplier `ν < 1` and an arbitrary coupling `β` from contrast into size is a
-strict contraction in a suitably weighted maximum norm. -/
+/-- If `0 ≤ μ < 1` and `0 ≤ ν < 1`, the map `(c,s) ↦ (μc, βc+νs)` is a strict contraction for
+every real coupling `β` in a suitable weighted maximum norm. There exist `W > 0` and `0 ≤ κ
+< 1` such that the output norm is at most `κ` times the input norm, with norm `max(W|c|,
+|s|)`. -/
 theorem triangular_return_contraction (μ ν β : ℝ) (hμ0 : 0 ≤ μ) (hμ : μ < 1)
     (hν0 : 0 ≤ ν) (hν : ν < 1) :
     ∃ W κ : ℝ, 0 < W ∧ 0 ≤ κ ∧ κ < 1 ∧
@@ -499,8 +502,8 @@ def excessSecond {m : ℕ} (swap : Bool) (ω : Allocation m) : ℕ :=
   2 * (m - ordinaryIn ω) + (if swap then 2 * m else 4 * m) * coin (!ω.2.1) +
     (if swap then 4 * m else 2 * m) * coin (!ω.2.2)
 
-/-- A daughter is ready if it is nonempty and its signed contrast is at
-least `2/5`. -/
+/-- A daughter is ready when it is nonempty and its fractional contrast (signed excess divided
+by count) is at least `2/5`. -/
 abbrev ready (count excess : ℕ) : Prop := 0 < count ∧ 2 * count ≤ 5 * excess
 
 /-- The division fails unless both daughters are ready. -/
@@ -508,11 +511,10 @@ abbrev jointFailure {m : ℕ} (swap : Bool) (ω : Allocation m) : Prop :=
   ¬(ready (countFirst ω) (excessFirst swap ω) ∧
     ready (countSecond ω) (excessSecond swap ω))
 
-/-- **Marginal invisibility.** The two pairings assign the same counts and
-volumes to every site, so the two-daughter law of count and volume is the
-same function in both. Their two-daughter laws of signed excess also
-coincide. Yet among the `2^(m+2)` equally likely allotments the first pairing
-fails in exactly `2` and the second in exactly `2^(m+1) + 2`. -/
+/-- For `m ≥ 1`, the two site pairings give both daughters the same counts and volumes on each
+allotment. The ordered pair of daughters' signed excesses also has the same distribution
+under either pairing. Among `2^(m+2)` equally likely allotments, the first pairing fails in
+exactly two cases and the swapped pairing in `2^(m+1) + 2` cases. -/
 theorem marginal_invisibility (m : ℕ) (hm : 1 ≤ m) :
     (∀ v : ℕ × ℕ,
       (Finset.univ.filter (fun ω : Allocation m =>
@@ -525,9 +527,10 @@ theorem marginal_invisibility (m : ℕ) (hm : 1 ≤ m) :
     Fintype.card (Allocation m) = 2 ^ (m + 2) := by
   sorry
 
-/-- **The one-half gap.** The joint failure probabilities are `2^(-(m+1))`
-and `1/2 + 2^(-(m+1))`: separate histograms of volume, count and contrast
-cannot certify that both daughters inherit the word. -/
+/-- For `m ≥ 1`, the probabilities that at least one daughter fails are `2^(−(m+1))` and `1/2 +
+2^(−(m+1))`. The pairing changes how signed excess depends on count. A nonempty daughter
+receiving only site A has fractional contrast (excess/count) `1/2` in the first pairing and
+`1/4` in the swapped pairing. -/
 theorem marginal_invisibility_gap (m : ℕ) (hm : 1 ≤ m) :
     ((Finset.univ.filter (fun ω : Allocation m => jointFailure false ω)).card : ℚ) /
         (Fintype.card (Allocation m) : ℚ) = 1 / 2 ^ (m + 1) ∧
@@ -572,9 +575,11 @@ def cubeExpected : List ℝ → (List Bool → ℝ) → ℝ
       (1 - p) * cubeExpected ps (fun w => f (false :: w)) +
         p * cubeExpected ps (fun w => f (true :: w))
 
-/-- **Neutral control.** Raising every bit probability raises the
-expectation of every increasing score. A rising mean score among descendants
-of a low-score founder is therefore expected without selection. -/
+/-- Consider two independent-bit laws with `0 ≤ p_i ≤ q_i ≤ 1` at every coordinate. If `f(u) ≤
+g(v)` whenever `u ≤ v` coordinatewise, then the mean of `f` under `p` is at most the mean
+of `g` under `q`. For a neutral lineage this comparison applies when the descendant bit
+probabilities satisfy that ordering and the scores satisfy the stated inequality, as with
+the same increasing score in both generations. -/
 theorem cube_expected_order {ps qs : List ℝ}
     (params : List.Forall₂ (fun a b : ℝ => 0 ≤ a ∧ a ≤ b ∧ b ≤ 1) ps qs)
     (f g : List Bool → ℝ)
@@ -582,20 +587,23 @@ theorem cube_expected_order {ps qs : List ℝ}
     cubeExpected ps f ≤ cubeExpected qs g := by
   sorry
 
-/-- In a two-position reactor the `j`-th prospective division decides the
-encounter with probability `2^(-j)`. `rankWeight I` is the probability that
-the favourable type decides it when `I j` marks the favourable events. -/
+/-- With ranks numbered from zero, the prospective division at rank `j` decides the encounter
+with probability `2^(−(j+1))`. The sum of these weights over the ranks marked by `I` is the
+favourable type's encounter weight. -/
 noncomputable def rankWeight (I : ℕ → Bool) : ℝ :=
   ∑' j : ℕ, if I j then (1 / 2 : ℝ) ^ (j + 1) else 0
 
-/-- A faster newborn facing a newborn sister owns the first event and one of
-the next two, and wins with probability at least `5/8`. -/
+/-- Suppose the newborn owns the first prospective division and at least one of the next two.
+With zero-based ranks this means `I(0)` and either `I(1)` or `I(2)` are true. Then
+`rankWeight(I) ≥ 5/8`. Applying the bound to synchronized newborns requires a separate
+timing argument to establish that order. -/
 theorem synchronized_newborn_advantage (I : ℕ → Bool) (h0 : I 0 = true)
     (h12 : I 1 = true ∨ I 2 = true) : 5 / 8 ≤ rankWeight I := by
   sorry
 
-/-- Against an aged resident that owns the first and third events, the same
-newborn wins with probability at most `3/8`. -/
+/-- If the resident owns the first and third prospective divisions, then the newborn's
+encounter weight is at most `3/8`. In zero-based indexing the hypotheses are `I(0) = I(2) =
+false`. -/
 theorem aged_resident_reversal (I : ℕ → Bool) (h0 : I 0 = false)
     (h2 : I 2 = false) : rankWeight I ≤ 3 / 8 := by
   sorry
@@ -671,11 +679,10 @@ theorem monomer_conservation (s : Inventory) (events : List StockEvent) :
     (events.foldl stockStep s).total = s.total := by
   sorry
 
-/-- **Monotone fixation.** If `w m` is the probability of `m` completed
-template attempts before the competing division, the digital fixation
-probability `1 - ∑ w_m (1 - q/2)^m` is strictly increasing in the master
-fidelity `q` as soon as some positive number of attempts has positive
-probability. -/
+/-- Fix a finite cutoff `N` and nonnegative weights `w_m` independent of fidelity `q`, with
+`w_m > 0` for some `1 ≤ m < N`. Then `1 − Σ_{m=0}^{N−1} w_m (1−q/2)^m` strictly increases
+as `q` runs from zero to one. For the fixation-probability interpretation, the
+attempt-count law is supported on `0,…,N−1` and its weights sum to one. -/
 theorem fixation_strict_mono (N : ℕ) (w : ℕ → ℝ) (hw : ∀ m, 0 ≤ w m)
     (m₀ : ℕ) (hm₀ : 1 ≤ m₀) (hm₀N : m₀ < N) (hpos : 0 < w m₀)
     {q₁ q₂ : ℝ} (h0 : 0 ≤ q₁) (h12 : q₁ < q₂) (h2 : q₂ ≤ 1) :

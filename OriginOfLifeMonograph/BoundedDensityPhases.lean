@@ -21,9 +21,8 @@ namespace OriginOfLifeMonograph
 
 open Finset
 
-/-- Growth of a local phase with sublinear mobility: the solution of
-`u' = λ u^(1-θ)` is `u(t) = (u₀^θ + θ λ t)^(1/θ)`. Thus `u^θ` gains the same
-increment in every slot. -/
+/-- For `θ > 0` and `u₀ > 0`, the explicit trajectory `u(t) = (u₀^θ + θ λ t)^(1/θ)` has first
+derivative `du/dt = λ u(t)^(1−θ)` wherever `u₀^θ + θ λ t > 0`. -/
 theorem sublinear_growth_law (θ lam u₀ t : ℝ) (hθ : 0 < θ) (hu : 0 < u₀)
     (hpos : 0 < u₀ ^ θ + θ * lam * t) :
     HasDerivAt (fun s => (u₀ ^ θ + θ * lam * s) ^ (1 / θ))
@@ -42,8 +41,9 @@ theorem sublinear_growth_law (θ lam u₀ t : ℝ) (hθ : 0 < θ) (hu : 0 < u₀
 compartment whose mean slot doubles from one to two. -/
 noncomputable def doublingMap (θ u₀ : ℝ) : ℝ := (u₀ ^ θ + (2 : ℝ) ^ θ - 1) ^ (1 / θ) / 2
 
-/-- **Sublinear contraction.** The balanced state is fixed and a size
-displacement is multiplied by exactly `2^(-θ) < 1` per cycle. -/
+/-- For `θ > 0`, the doubling map fixes the balanced size `1`. Its derivative there is
+`2^(−θ)`, strictly between zero and one. This is the multiplier for the linearized return
+at balance. -/
 theorem sublinear_share_contraction (θ : ℝ) (hθ : 0 < θ) :
     doublingMap θ 1 = 1 ∧ HasDerivAt (doublingMap θ) ((2 : ℝ) ^ (-θ)) 1 ∧
       0 < (2 : ℝ) ^ (-θ) ∧ (2 : ℝ) ^ (-θ) < 1 := by
@@ -79,9 +79,10 @@ theorem contrast_multiplier (a lam : ℝ) (ha : 0 < a) (hl : 0 < lam) :
     have e : -2 * a / lam = -(2 * a / lam) := by ring
     linarith
 
-/-- **Triangular return.** A cut map with contrast multiplier `μ < 1`, size
-multiplier `ν < 1` and an arbitrary coupling `β` from contrast into size is a
-strict contraction in a suitably weighted maximum norm. -/
+/-- If `0 ≤ μ < 1` and `0 ≤ ν < 1`, the map `(c,s) ↦ (μc, βc+νs)` is a strict contraction for
+every real coupling `β` in a suitable weighted maximum norm. There exist `W > 0` and `0 ≤ κ
+< 1` such that the output norm is at most `κ` times the input norm, with norm `max(W|c|,
+|s|)`. -/
 theorem triangular_return_contraction (μ ν β : ℝ) (hμ0 : 0 ≤ μ) (hμ : μ < 1)
     (hν0 : 0 ≤ ν) (hν : ν < 1) :
     ∃ W κ : ℝ, 0 < W ∧ 0 ≤ κ ∧ κ < 1 ∧
@@ -245,8 +246,8 @@ def excessSecond {m : ℕ} (swap : Bool) (ω : Allocation m) : ℕ :=
   2 * (m - ordinaryIn ω) + (if swap then 2 * m else 4 * m) * coin (!ω.2.1) +
     (if swap then 4 * m else 2 * m) * coin (!ω.2.2)
 
-/-- A daughter is ready if it is nonempty and its signed contrast is at
-least `2/5`. -/
+/-- A daughter is ready when it is nonempty and its fractional contrast (signed excess divided
+by count) is at least `2/5`. -/
 abbrev ready (count excess : ℕ) : Prop := 0 < count ∧ 2 * count ≤ 5 * excess
 
 /-- The division fails unless both daughters are ready. -/
@@ -329,11 +330,10 @@ private lemma jointFailure_iff {m : ℕ} (hm : 1 ≤ m) (swap : Bool) (ω : Allo
   obtain ⟨f, a, b⟩ := ω
   simp
 
-/-- **Marginal invisibility.** The two pairings assign the same counts and
-volumes to every site, so the two-daughter law of count and volume is the
-same function in both. Their two-daughter laws of signed excess also
-coincide. Yet among the `2^(m+2)` equally likely allotments the first pairing
-fails in exactly `2` and the second in exactly `2^(m+1) + 2`. -/
+/-- For `m ≥ 1`, the two site pairings give both daughters the same counts and volumes on each
+allotment. The ordered pair of daughters' signed excesses also has the same distribution
+under either pairing. Among `2^(m+2)` equally likely allotments, the first pairing fails in
+exactly two cases and the swapped pairing in `2^(m+1) + 2` cases. -/
 theorem marginal_invisibility (m : ℕ) (hm : 1 ≤ m) :
     (∀ v : ℕ × ℕ,
       (Finset.univ.filter (fun ω : Allocation m =>
@@ -379,9 +379,10 @@ theorem marginal_invisibility (m : ℕ) (hm : 1 ≤ m) :
       Fintype.card_fin]
     ring
 
-/-- **The one-half gap.** The joint failure probabilities are `2^(-(m+1))`
-and `1/2 + 2^(-(m+1))`: separate histograms of volume, count and contrast
-cannot certify that both daughters inherit the word. -/
+/-- For `m ≥ 1`, the probabilities that at least one daughter fails are `2^(−(m+1))` and `1/2 +
+2^(−(m+1))`. The pairing changes how signed excess depends on count. A nonempty daughter
+receiving only site A has fractional contrast (excess/count) `1/2` in the first pairing and
+`1/4` in the swapped pairing. -/
 theorem marginal_invisibility_gap (m : ℕ) (hm : 1 ≤ m) :
     ((Finset.univ.filter (fun ω : Allocation m => jointFailure false ω)).card : ℚ) /
         (Fintype.card (Allocation m) : ℚ) = 1 / 2 ^ (m + 1) ∧

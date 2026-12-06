@@ -76,9 +76,11 @@ def cubeExpected : List ℝ → (List Bool → ℝ) → ℝ
       (1 - p) * cubeExpected ps (fun w => f (false :: w)) +
         p * cubeExpected ps (fun w => f (true :: w))
 
-/-- **Neutral control.** Raising every bit probability raises the
-expectation of every increasing score. A rising mean score among descendants
-of a low-score founder is therefore expected without selection. -/
+/-- Consider two independent-bit laws with `0 ≤ p_i ≤ q_i ≤ 1` at every coordinate. If `f(u) ≤
+g(v)` whenever `u ≤ v` coordinatewise, then the mean of `f` under `p` is at most the mean
+of `g` under `q`. For a neutral lineage this comparison applies when the descendant bit
+probabilities satisfy that ordering and the scores satisfy the stated inequality, as with
+the same increasing score in both generations. -/
 theorem cube_expected_order {ps qs : List ℝ}
     (params : List.Forall₂ (fun a b : ℝ => 0 ≤ a ∧ a ≤ b ∧ b ≤ 1) ps qs)
     (f g : List Bool → ℝ)

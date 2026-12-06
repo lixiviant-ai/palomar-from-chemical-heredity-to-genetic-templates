@@ -21,9 +21,9 @@ namespace OriginOfLifeMonograph
 
 open Finset
 
-/-- In a two-position reactor the `j`-th prospective division decides the
-encounter with probability `2^(-j)`. `rankWeight I` is the probability that
-the favourable type decides it when `I j` marks the favourable events. -/
+/-- With ranks numbered from zero, the prospective division at rank `j` decides the encounter
+with probability `2^(−(j+1))`. The sum of these weights over the ranks marked by `I` is the
+favourable type's encounter weight. -/
 noncomputable def rankWeight (I : ℕ → Bool) : ℝ :=
   ∑' j : ℕ, if I j then (1 / 2 : ℝ) ^ (j + 1) else 0
 
@@ -71,8 +71,10 @@ private theorem rankTerm_summable (I : ℕ → Bool) :
   · exact le_rfl
   · positivity
 
-/-- A faster newborn facing a newborn sister owns the first event and one of
-the next two, and wins with probability at least `5/8`. -/
+/-- Suppose the newborn owns the first prospective division and at least one of the next two.
+With zero-based ranks this means `I(0)` and either `I(1)` or `I(2)` are true. Then
+`rankWeight(I) ≥ 5/8`. Applying the bound to synchronized newborns requires a separate
+timing argument to establish that order. -/
 theorem synchronized_newborn_advantage (I : ℕ → Bool) (h0 : I 0 = true)
     (h12 : I 1 = true ∨ I 2 = true) : 5 / 8 ≤ rankWeight I := by
   have h := (rankTerm_summable I).sum_le_tsum (Finset.range 3)
@@ -92,8 +94,9 @@ theorem synchronized_newborn_advantage (I : ℕ → Bool) (h0 : I 0 = true)
       rw [ite_eq_left h2]; norm_num
     linarith
 
-/-- Against an aged resident that owns the first and third events, the same
-newborn wins with probability at most `3/8`. -/
+/-- If the resident owns the first and third prospective divisions, then the newborn's
+encounter weight is at most `3/8`. In zero-based indexing the hypotheses are `I(0) = I(2) =
+false`. -/
 theorem aged_resident_reversal (I : ℕ → Bool) (h0 : I 0 = false)
     (h2 : I 2 = false) : rankWeight I ≤ 3 / 8 := by
   have hc := synchronized_newborn_advantage (fun j => !I j) (by simp [h0])

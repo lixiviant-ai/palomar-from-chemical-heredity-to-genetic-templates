@@ -63,11 +63,10 @@ theorem monomer_conservation (s : Inventory) (events : List StockEvent) :
   | nil => rfl
   | cons e es ih => rw [List.foldl_cons, ih, stockStep_total]
 
-/-- **Monotone fixation.** If `w m` is the probability of `m` completed
-template attempts before the competing division, the digital fixation
-probability `1 - ∑ w_m (1 - q/2)^m` is strictly increasing in the master
-fidelity `q` as soon as some positive number of attempts has positive
-probability. -/
+/-- Fix a finite cutoff `N` and nonnegative weights `w_m` independent of fidelity `q`, with
+`w_m > 0` for some `1 ≤ m < N`. Then `1 − Σ_{m=0}^{N−1} w_m (1−q/2)^m` strictly increases
+as `q` runs from zero to one. For the fixation-probability interpretation, the
+attempt-count law is supported on `0,…,N−1` and its weights sum to one. -/
 theorem fixation_strict_mono (N : ℕ) (w : ℕ → ℝ) (hw : ∀ m, 0 ≤ w m)
     (m₀ : ℕ) (hm₀ : 1 ≤ m₀) (hm₀N : m₀ < N) (hpos : 0 < w m₀)
     {q₁ q₂ : ℝ} (h0 : 0 ≤ q₁) (h12 : q₁ < q₂) (h2 : q₂ ≤ 1) :

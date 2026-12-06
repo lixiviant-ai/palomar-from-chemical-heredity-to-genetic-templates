@@ -10,7 +10,7 @@ public import Mathlib.Tactic
 # Section 1. Thermodynamic balance
 
 Stoichiometry of the four reversible reactions, the cycle affinity, and
-count-level detailed balance at `b = 1` for every number of slots: in a
+weighted edge balance at unit fuel activity for every number of slots in a
 shared volume, and in independent local phases with interfacial mobility and
 a rate perturbation.
 -/
@@ -54,7 +54,7 @@ def total {k : ℕ} (x y : Fin k → ℕ) : ℕ := ∑ i, (x i + y i)
 def bump {k : ℕ} (x : Fin k → ℕ) (i : Fin k) : Fin k → ℕ :=
   Function.update x i (x i + 1)
 
-/-- Equilibrium weight of the shared-pressure ensemble. -/
+/-- Unnormalized weight of the shared-pressure ensemble. -/
 noncomputable def sharedWeight {k : ℕ} (D : ℝ) (x y : Fin k → ℕ) : ℝ :=
   ((total x y).factorial : ℝ) /
     (D ^ total x y * ∏ i, (((x i).factorial : ℝ) * ((y i).factorial : ℝ)))
@@ -177,11 +177,11 @@ theorem shared_detailed_balance {k : ℕ} (D h ℓ : ℝ) (hD : 0 < D)
   · rw [wx, wy]
     field_simp
 
-/-- Equilibrium weight of one local phase at internal pressure `p`. -/
+/-- Unnormalized weight of one local phase at internal pressure `p`. -/
 noncomputable def slotWeight (p : ℝ) (x y : ℕ) : ℝ :=
   ((x + y).factorial : ℝ) / (p ^ (x + y) * ((x.factorial : ℝ) * (y.factorial : ℝ)))
 
-/-- Equilibrium weight of `k` independent local phases. -/
+/-- Product of the unnormalized weights of the `k` local phases. -/
 noncomputable def localWeight {k : ℕ} (p : ℝ) (x y : Fin k → ℕ) : ℝ :=
   ∏ i, slotWeight p (x i) (y i)
 

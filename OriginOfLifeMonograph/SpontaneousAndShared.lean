@@ -19,8 +19,7 @@ public import Mathlib.Tactic
 # Section 3. Emergence and shared-volume heredity
 
 The geometric-mean energy identity, uniform word selection, the linear return
-in a shared volume, and the logarithmic copy law with its matching lower
-bound.
+in a shared volume, and conditional sufficient and necessary copy bounds.
 -/
 
 @[expose] public section
@@ -48,13 +47,12 @@ noncomputable def normalizedEnergy {k : ℕ} (h p : ℝ) (P S : Fin k → ℝ) :
   (∑ i, (((P i - p) / geomMean S) ^ 2 / 2 + (h - 1) / 4 * (S i / geomMean S) ^ 2)) /
     (k : ℝ)
 
-/-- **Geometric-mean dissipation identity.** Along any solution of the
-shared-volume equations `P_i' = F_i - g P_i`, `S_i' = (b - 2ℓ - P_i - g) S_i`
-in the positive orthant, with mean density `p`, the normalized energy obeys
-
-    E' = - mean((H P_i + J p - 2ℓ) A_i²).
-
-The growth rate `g`, whose sign is not controlled, has cancelled. -/
+/-- Take `k ≥ 1`, `mean(P_i) = p > 0` and positive signed densities `S_i` at the time of
+evaluation. With `F_i` the slot production and `g = mean(F_i)/p`, suppose `dP_i/dt = F_i −
+gP_i` and `dS_i/dt = (b−2ℓ−P_i−g)S_i`. Set `H = (h+1)/2`, `J = (h−1)/2` and `A_i =
+(P_i−p)/(geometric mean of S)`. The shared-volume energy has first derivative `dE/dt =
+−mean((H P_i + J p − 2ℓ) A_i²)`. This gives `dE/dt ≤ 0` if all the displayed coefficients
+are nonnegative. -/
 theorem geometric_mean_dissipation {k : ℕ} (hk : 0 < k) (b h ℓ p : ℝ) (hp : 0 < p)
     (P S : Fin k → ℝ → ℝ) (t : ℝ)
     (hS : ∀ i, 0 < S i t) (hmean : ∑ i, P i t = (k : ℝ) * p)
@@ -186,9 +184,9 @@ theorem centered_mode_lyapunov (L q : ℝ) (hL : 0 < L) (hq : q ≠ 0) :
         mul_nonneg hq2.le (sq_nonneg U)]
   · nlinarith [mul_pos hL hq2]
 
-/-- **Sufficient copy number.** If the probability of a first failure grows
-by at most `C k e^(-cM)` per inspected division, then `T` divisions fail with
-probability at most `δ` as soon as `c M ≥ log(C k T / δ)`. -/
+/-- Let `k, T` be positive integers, `C, δ > 0`, and `c, M` real. Suppose `fail(0) = 0` and
+`fail(n+1) ≤ fail(n) + C k exp(−cM)` for every `n`. If `log(C k T/δ) ≤ cM`, then `fail(T) ≤
+δ`. Applying this to cumulative mission failure requires the per-division bound. -/
 theorem mission_copy_budget (fail : ℕ → ℝ) (C c M δ : ℝ) (k T : ℕ)
     (hC : 0 < C) (hk : 0 < k) (hT : 0 < T) (hδ : 0 < δ)
     (zero : fail 0 = 0)
@@ -292,10 +290,11 @@ theorem slot_survival_bound {k : ℕ} (hk : 0 < k) (n : Fin k → ℕ) (M : ℕ)
         rw [h7] at h8
         linarith
 
-/-- **Necessary copy number.** If a `T`-division mission succeeds with
-probability at least `1 - δ`, then
-`2M ≥ log₂(kT / (-log(1 - δ))) - 1/k`. Together with `mission_copy_budget`
-this fixes the copy cost at order `log(kT/δ)`. -/
+/-- For positive integers `k, T`, a natural copy count `M` and `0 < δ < 1`, assume `1−δ ≤
+[exp(−k 2^(−(2M+1/k)))]^T`. Then `2M ≥ log₂(kT/[−log(1−δ)]) − 1/k`. For a mission
+satisfying both this success bound and the failure recurrence in `mission_copy_budget`, the
+bounds give matching logarithmic order as `kT/δ` grows with fixed positive `C, c`
+independent of `k, T, δ` and `0 < δ ≤ 1/2`. In this range `δ ≤ −log(1−δ) ≤ 2δ`. -/
 theorem copy_lower_bound (k T M : ℕ) (hk : 0 < k) (hT : 0 < T) (δ : ℝ)
     (hδ : 0 < δ) (hδ1 : δ < 1)
     (mission : 1 - δ ≤
