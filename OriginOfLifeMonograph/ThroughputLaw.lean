@@ -84,9 +84,9 @@ theorem fixation_strict_mono (N : ℕ) (w : ℕ → ℝ) (hw : ∀ m, 0 ≤ w m)
         mul_lt_mul_of_pos_left (pow_lt_pow_left₀ hab hb (by omega)) hpos⟩
   linarith
 
-/-- **Critical specificity.** For a template of length `k` copied with
-per-site specificity `s`, the master fidelity `(s/(1+s))^k` exceeds a
-critical value `q_*` exactly when `s > q_*^(1/k) / (1 - q_*^(1/k))`. -/
+/-- Let `k ≥ 1` be an integer template length, `s ≥ 0` the per-site specificity, and
+`0 < q_* < 1` the target master fidelity. Then `(s/(1+s))^k > q_*` exactly when
+`s > q_*^(1/k) / (1 − q_*^(1/k))`. -/
 theorem critical_specificity (k : ℕ) (hk : k ≠ 0) (qs s : ℝ)
     (hq0 : 0 < qs) (hq1 : qs < 1) (hs : 0 ≤ s) :
     qs < (s / (1 + s)) ^ k ↔
@@ -160,8 +160,8 @@ private theorem integer_throughput_succ (m : ℕ) (z : ℝ) (hz0 : 0 ≤ z) (hz1
   field_simp
   ring
 
-/-- **Integer-throughput law.** For integer throughput `n ≥ 1` the series
-sums to `z^(n-1) (1 + z) / (2 (2 - z^n))`. -/
+/-- For integer throughput `n ≥ 1` and `0 ≤ z ≤ 1`, the compositional win probability equals
+`z^(n−1) (1+z) / (2 (2−z^n))`. -/
 theorem integer_throughput_law (n : ℕ) (hn : 1 ≤ n) (z : ℝ) (hz0 : 0 ≤ z)
     (hz1 : z ≤ 1) :
     compositionalWin (n : ℝ) z = z ^ (n - 1) * (1 + z) / (2 * (2 - z ^ n)) := by
@@ -169,7 +169,8 @@ theorem integer_throughput_law (n : ℕ) (hn : 1 ≤ n) (z : ℝ) (hz0 : 0 ≤ z
   rw [Nat.add_sub_cancel]
   exact integer_throughput_succ m z hz0 hz1
 
-/-- The two architectures tie exactly on the curve `2 z^n + z^(n-1) = 2`. -/
+/-- For integer throughput `n ≥ 1` and `0 ≤ z ≤ 1`, the compositional win probability equals
+one half exactly when `2 z^n + z^(n−1) = 2`. -/
 theorem throughput_tie_polynomial (n : ℕ) (hn : 1 ≤ n) (z : ℝ) (hz0 : 0 ≤ z)
     (hz1 : z ≤ 1) :
     compositionalWin (n : ℝ) z = 1 / 2 ↔ 2 * z ^ n + z ^ (n - 1) = 2 := by
@@ -244,10 +245,9 @@ private theorem summable_compositionalWin_half (ν : ℝ) :
   · have hp : (0 : ℝ) ≤ (1 / 2) ^ (g + 1) := by positivity
     nlinarith [blockWeight_half_le_one (ν * ((g : ℝ) + 1))]
 
-/-- **The throughput-one cliff.** With perfect copying (`z = 1/2`) the
-compositional founder keeps at least `2/3` below one genome equivalent per
-doubling, exactly `1/2` at one, and at most `1/3` above one. The digital
-fixation probability therefore jumps from at most `1/3` to at least `2/3`. -/
+/-- With perfect copying (`z = 1/2`) and positive throughput `ν`, the compositional win
+probability is at least `2/3` for `0 < ν < 1`, exactly `1/2` at `ν = 1`, and at most `1/3`
+for `ν > 1`. The corresponding digital win probabilities are the complements. -/
 theorem throughput_one_cliff (ν : ℝ) (hν : 0 < ν) :
     (ν < 1 → 2 / 3 ≤ compositionalWin ν (1 / 2)) ∧
     (ν = 1 → compositionalWin ν (1 / 2) = 1 / 2) ∧
@@ -288,8 +288,8 @@ theorem throughput_one_cliff (ν : ℝ) (hν : 0 < ν) :
     unfold compositionalWin
     exact hasSum_le hle (summable_compositionalWin_half ν).hasSum hs
 
-/-- At throughput one, any imperfect copying leaves the compositional
-founder ahead. -/
+/-- At throughput one and `1/2 < z ≤ 1`, the compositional win probability exceeds one half.
+With `z = 1 − q/2`, this covers master fidelities `0 ≤ q < 1`. -/
 theorem unit_throughput_no_advantage (z : ℝ) (hz : 1 / 2 < z) (hz1 : z ≤ 1) :
     1 / 2 < compositionalWin 1 z := by
   have h := integer_throughput_law 1 le_rfl z (by linarith) hz1

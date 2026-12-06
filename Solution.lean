@@ -227,18 +227,18 @@ theorem tangent_concavity (h ℓ p q r ρ : ℝ) (hp : p ≠ 0) (hq : q ≠ 0) :
       2 * h * (p - q) ^ 2 / (p * q ^ 2) + (h - 1) / 2 * p * (r ^ 2 - ρ ^ 2) := by
   exact OriginOfLifeMonograph.tangent_concavity (h := h) (ℓ := ℓ) (p := p) (q := q) (r := r) (ρ := ρ) (hp := hp) (hq := hq)
 
-/-- `p_ρ` is positive, it is a zero of `G(·, ρ)`, and a concentration `q`
-maintains contrast `ρ` exactly when `q ≥ p_ρ`. -/
+/-- For `h > 1`, `ℓ ≥ 0` and `0 < ρ < 1`, the threshold `p_ρ` is positive and
+`G(p_ρ, ρ) = 0`. At any positive concentration `q`, the contrast growth rate `G(q, ρ)` is
+nonnegative exactly when `q ≥ p_ρ`. -/
 theorem threshold_concentration (h ℓ ρ : ℝ) (hh : 1 < h) (hℓ : 0 ≤ ℓ)
     (hρ : 0 < ρ) (hρ1 : ρ < 1) :
     0 < pCrit h ℓ ρ ∧ G h ℓ (pCrit h ℓ ρ) ρ = 0 ∧
       ∀ q : ℝ, 0 < q → (0 ≤ G h ℓ q ρ ↔ pCrit h ℓ ρ ≤ q) := by
   exact OriginOfLifeMonograph.threshold_concentration (h := h) (ℓ := ℓ) (ρ := ρ) (hh := hh) (hℓ := hℓ) (hρ := hρ) (hρ1 := hρ1)
 
-/-- **Capacity of a shared volume.** Fix any sign word. A stationary state of
-all `k` slots at a common feed, with total concentration at most `D` and
-founder-aligned contrast at least `ρ` in every slot, exists if and only if
-`D ≥ k p_ρ`. The criterion is the same for all `2^k` words. -/
+/-- Fix a sign word on `k > 0` slots, with `h > 1`, `ℓ ≥ 0` and `0 < ρ < 1`. A stationary
+state at a common feed, with positive slot concentrations totaling at most `D` and
+founder-aligned contrasts in `[ρ,1)`, exists exactly when `D ≥ k p_ρ`. -/
 theorem shared_capacity {k : ℕ} (hk : 0 < k) (word : Fin k → Bool)
     (h ℓ ρ D : ℝ) (hh : 1 < h) (hℓ : 0 ≤ ℓ) (hρ : 0 < ρ) (hρ1 : ρ < 1) :
     (∃ (b : ℝ) (p r : Fin k → ℝ), (∀ i, 0 < p i) ∧ (∑ i, p i ≤ D) ∧
@@ -248,9 +248,9 @@ theorem shared_capacity {k : ℕ} (hk : 0 < k) (word : Fin k → Bool)
       (k : ℝ) * pCrit h ℓ ρ ≤ D := by
   exact OriginOfLifeMonograph.shared_capacity (k := k) (hk := hk) (word := word) (h := h) (ℓ := ℓ) (ρ := ρ) (D := D) (hh := hh) (hℓ := hℓ) (hρ := hρ) (hρ1 := hρ1)
 
-/-- **Capacity of separate local volumes.** If each slot has its own volume
-and no local concentration may exceed `q`, the same stationary words exist
-if and only if `q ≥ p_ρ`, independently of `k`. -/
+/-- Fix a sign word on `k > 0` slots, with `h > 1`, `ℓ ≥ 0` and `0 < ρ < 1`. With separate
+local volumes, a stationary state at a common feed, with every slot concentration positive
+and at most `q` and founder-aligned contrasts in `[ρ,1)`, exists exactly when `q ≥ p_ρ`. -/
 theorem local_capacity {k : ℕ} (hk : 0 < k) (word : Fin k → Bool)
     (h ℓ ρ q : ℝ) (hh : 1 < h) (hℓ : 0 ≤ ℓ) (hρ : 0 < ρ) (hρ1 : ρ < 1) :
     (∃ (b : ℝ) (p r : Fin k → ℝ), (∀ i, 0 < p i) ∧ (∀ i, p i ≤ q) ∧
@@ -351,11 +351,11 @@ theorem reflection_invariant_uniform (k : ℕ) (mass : (Fin k → Bool) → ℝ)
     mass w = (∑ v, mass v) / (2 : ℝ) ^ k := by
   exact OriginOfLifeMonograph.reflection_invariant_uniform (k := k) (mass := mass) (inv := inv) (w := w)
 
-/-- **Linear return in a shared volume.** For the centered pair
-`(U, V) = (P_i - p, √J (S_i - mean S))` the linearized flow has matrix
-`A = [[-L, 2q], [-q, 0]]`, `L = h p - 2ℓ`, `q = √J s`. The quadratic form
-`Q` below is positive definite and solves `Aᵀ Q + Q A = -4 L q² I`, so every
-centered mode is dissipated at a rate that does not depend on `k`. -/
+/-- Take the centered-mode linearization `A = [[−L, 2q], [−q, 0]]` as input, with `L > 0` and
+`q ≠ 0`. For `Q = [[3q², −Lq], [−Lq, 6q²+L²]]`, the calculation gives `AᵀQ + QA = −4Lq² I`.
+The quadratic form of `Q` is positive on every nonzero vector and the coefficient `4Lq²` is
+positive. Thus along this linear system the quadratic energy decreases for every nonzero
+mode. -/
 theorem centered_mode_lyapunov (L q : ℝ) (hL : 0 < L) (hq : q ≠ 0) :
     (!![-L, 2 * q; -q, 0] : Matrix (Fin 2) (Fin 2) ℝ).transpose *
           !![3 * q ^ 2, -(L * q); -(L * q), 6 * q ^ 2 + L ^ 2] +
@@ -385,8 +385,10 @@ theorem nonempty_allocations (n : ℕ) :
       2 ^ n - 1 := by
   exact OriginOfLifeMonograph.nonempty_allocations (n := n)
 
-/-- The probability that a daughter receives at least one molecule of every
-slot, for a parent whose slot totals sum to at most `2kM + 1`. -/
+/-- For `k > 0` slots with natural counts `n_i` totaling at most `2kM + 1`, where `M` is a
+natural number, the product `∏_i (1 − 2^(−n_i))` is at most `exp(−k 2^(−(2M+1/k)))`. Under
+independent fair allocation of molecules, the product is the probability that a given
+daughter receives at least one molecule from each slot. -/
 theorem slot_survival_bound {k : ℕ} (hk : 0 < k) (n : Fin k → ℕ) (M : ℕ)
     (hn : ∑ i, n i ≤ 2 * k * M + 1) :
     ∏ i, (1 - (1 / 2 : ℝ) ^ (n i)) ≤
@@ -427,7 +429,8 @@ theorem sublinear_share_contraction (θ : ℝ) (hθ : 0 < θ) :
       0 < (2 : ℝ) ^ (-θ) ∧ (2 : ℝ) ^ (-θ) < 1 := by
   exact OriginOfLifeMonograph.sublinear_share_contraction (θ := θ) (hθ := hθ)
 
-/-- Contrast multiplier per cycle on the polarized ray. -/
+/-- For `a > 0` and `λ > 0`, the per-cycle contrast multiplier on the polarized ray is
+`exp(−2a log(2)/λ) = 2^(−2a/λ) < 1`. -/
 theorem contrast_multiplier (a lam : ℝ) (ha : 0 < a) (hl : 0 < lam) :
     Real.exp (-2 * a * (Real.log 2 / lam)) = (2 : ℝ) ^ (-2 * a / lam) ∧
       (2 : ℝ) ^ (-2 * a / lam) < 1 := by
@@ -443,10 +446,9 @@ theorem triangular_return_contraction (μ ν β : ℝ) (hμ0 : 0 ≤ μ) (hμ : 
       ∀ c s : ℝ, max (W * |μ * c|) (|β * c + ν * s|) ≤ κ * max (W * |c|) (|s|) := by
   exact OriginOfLifeMonograph.triangular_return_contraction (μ := μ) (ν := ν) (β := β) (hμ0 := hμ0) (hμ := hμ) (hν0 := hν0) (hν := hν)
 
-/-- **Bulk-exchange size ceiling.** With mirror exchange acting in the bulk,
-the logarithmic gain of a small contrast over one doubling from count `M` to
-`2M` is the integral of `A - 2ℓ m^θ` against `d log m`. It is positive
-exactly when `M^θ < A θ log 2 / (2ℓ (2^θ - 1))`. -/
+/-- For `θ > 0`, `ℓ > 0` and `M > 0`, integrating `A − 2ℓ m^θ` against `d log m` from `M` to
+`2M` gives `A log 2 − 2ℓ M^θ (2^θ − 1)/θ`. This logarithmic gain is positive exactly when
+`M^θ < A θ log 2 / (2ℓ (2^θ − 1))`. -/
 theorem bulk_mirror_threshold (A ℓ θ M : ℝ) (hθ : 0 < θ) (hℓ : 0 < ℓ) (hM : 0 < M) :
     (∫ m in M..(2 * M), (A * m⁻¹ - 2 * ℓ * m ^ (θ - 1))) =
         A * Real.log 2 - 2 * ℓ * M ^ θ * ((2 : ℝ) ^ θ - 1) / θ ∧
@@ -458,8 +460,9 @@ theorem bulk_mirror_threshold (A ℓ θ M : ℝ) (hθ : 0 < θ) (hℓ : 0 < ℓ)
 noncomputable def sharePotential {k : ℕ} (w : Fin k → ℝ) : ℝ :=
   ∑ i, w i / (1 + (k : ℝ) * w i)
 
-/-- A complementary cut of the shares into `w + z` and `w - z` lowers the
-mean share potential by an explicit nonnegative amount. -/
+/-- If `|z_i| ≤ w_i` for every slot, the complementary cut produces two nonnegative share
+vectors `w+z` and `w−z`. The parent potential minus the mean of the daughter potentials
+equals the displayed sum of nonnegative terms proportional to `z_i²`. -/
 theorem share_cut_loss {k : ℕ} (w z : Fin k → ℝ) (hw : ∀ i, |z i| ≤ w i) :
     sharePotential w -
         (sharePotential (fun i => w i + z i) + sharePotential (fun i => w i - z i)) / 2 =
@@ -469,8 +472,8 @@ theorem share_cut_loss {k : ℕ} (w z : Fin k → ℝ) (hw : ∀ i, |z i| ≤ w 
         ((1 + (k : ℝ) * w i) * (1 + (k : ℝ) * (w i + z i)) * (1 + (k : ℝ) * (w i - z i))) := by
   exact OriginOfLifeMonograph.share_cut_loss (k := k) (w := w) (z := z) (hw := hw)
 
-/-- Redistribution between divisions restores at most its own positive
-variation. -/
+/-- For nonnegative share vectors `x` and `y`, the increase
+`sharePotential(y) − sharePotential(x)` is at most `Σ_i max(y_i − x_i, 0)`. -/
 theorem share_restoration_bound {k : ℕ} (x y : Fin k → ℝ)
     (hx : ∀ i, 0 ≤ x i) (hy : ∀ i, 0 ≤ y i) :
     sharePotential y - sharePotential x ≤ ∑ i, max (y i - x i) 0 := by
@@ -546,9 +549,9 @@ theorem marginal_invisibility_gap (m : ℕ) (hm : 1 ≤ m) :
 
 /-! ## Section 5. Selection and template takeover (Theorems 4 and 5) -/
 
-/-- **Growth on a perturbed ray.** If every slot of a stationary ray satisfies
-`(b - 2ℓ - P_i - g) S_i + e_i f_i = 0` and the mean density is `p`, then the
-growth rate is `g = λ + (1/k) ∑ e_i f_i / S_i` with `λ = b - 2ℓ - p`. -/
+/-- Let `k > 0` be the number of slots and let every signed density satisfy `S_i ≠ 0`. If the
+mean of the `P_i` is `p` and each slot satisfies `(b − 2ℓ − P_i − g) S_i + e_i f_i = 0`, then
+the growth rate on this perturbed ray is `g = b − 2ℓ − p + (1/k) Σ_i (e_i f_i / S_i)`. -/
 theorem perturbed_ray_growth {k : ℕ} (hk : 0 < k) (b ℓ p g : ℝ)
     (P S e f : Fin k → ℝ) (hS : ∀ i, S i ≠ 0)
     (hmean : ∑ i, P i = (k : ℝ) * p)
@@ -556,16 +559,18 @@ theorem perturbed_ray_growth {k : ℕ} (hk : 0 < k) (b ℓ p g : ℝ)
     g = (b - 2 * ℓ - p) + (∑ i, e i * f i / S i) / (k : ℝ) := by
   exact OriginOfLifeMonograph.perturbed_ray_growth (k := k) (hk := hk) (b := b) (ℓ := ℓ) (p := p) (g := g) (P := P) (S := S) (e := e) (f := f) (hS := hS) (hmean := hmean) (ray := ray)
 
-/-- The first-order gain `c_i` of flipping one slot is positive. -/
+/-- For an integer slot count `k > 0` and parameters `0 < s < p < b`, put `x = (p+s)/2` and
+`y = (p−s)/2`. The displayed first-order flip coefficient `[x(b−x) + y(b−y)]/(k s)` is
+strictly positive. -/
 theorem flip_coefficient_pos (k : ℕ) (hk : 0 < k) (b p s : ℝ)
     (hs : 0 < s) (hsp : s < p) (hpb : p < b) :
     0 < ((p + s) / 2 * (b - (p + s) / 2) + (p - s) / 2 * (b - (p - s) / 2)) /
       ((k : ℝ) * s) := by
   exact OriginOfLifeMonograph.flip_coefficient_pos (k := k) (hk := hk) (b := b) (p := p) (s := s) (hs := hs) (hsp := hsp) (hpb := hpb)
 
-/-- **Finite flip gain.** A growth-rate gap that vanishes at zero
-perturbation and whose derivative is at least `c/2` on `(0, e)` is at least
-`c e / 2` at `e`. -/
+/-- Let `e > 0` and `gap(0) = 0`. If the growth-rate gap is continuous on `[0,e]`,
+differentiable on `(0,e)`, and its derivative is at least `c/2` throughout `(0,e)`, then
+`gap(e) ≥ c e / 2`. -/
 theorem flip_gain (gap : ℝ → ℝ) {e c : ℝ} (he : 0 < e) (zero : gap 0 = 0)
     (hc : ContinuousOn gap (Set.Icc 0 e))
     (hd : DifferentiableOn ℝ gap (Set.Ioo 0 e))
@@ -636,16 +641,18 @@ resident sampled at uniform phase. -/
 noncomputable def invasionProbability (ρ : ℝ) : ℝ :=
   ∑' m : ℕ, (1 / 2 : ℝ) ^ (m + 1) * phaseWeight (((m : ℝ) + 1) * ρ)
 
-/-- The invasion series converges. -/
+/-- The series defining the invasion probability is summable at every nonnegative period
+ratio. -/
 theorem invasion_series_summable (ρ : ℝ) (hρ : 0 ≤ ρ) :
     Summable (fun m : ℕ => (1 / 2 : ℝ) ^ (m + 1) * phaseWeight (((m : ℝ) + 1) * ρ)) := by
   exact OriginOfLifeMonograph.invasion_series_summable (ρ := ρ) (hρ := hρ)
 
-/-- The invasion probability is strictly decreasing in the period ratio. -/
+/-- The invasion probability is strictly decreasing on the interval of nonnegative period
+ratios. -/
 theorem invasion_strictAnti : StrictAntiOn invasionProbability (Set.Ici 0) := by
   exact OriginOfLifeMonograph.invasion_strictAnti
 
-/-- The invasion probability is continuous in the period ratio. -/
+/-- The invasion probability is continuous on the interval of nonnegative period ratios. -/
 theorem invasion_continuous : ContinuousOn invasionProbability (Set.Ici 0) := by
   exact OriginOfLifeMonograph.invasion_continuous
 
@@ -655,9 +662,9 @@ theorem invasion_values :
       invasionProbability (2 / 3) = 15 / 31 ∧ invasionProbability 1 = 1 / 3 := by
   exact OriginOfLifeMonograph.invasion_values
 
-/-- **Renewal-age invasion law.** There is a threshold `ρ_*` strictly between
-`3/5` and `2/3` such that a newborn wins with probability above one half
-exactly when its period ratio is below `ρ_*`. -/
+/-- There is a threshold `ρ_*` strictly between `3/5` and `2/3` at which the invasion
+probability equals one half. For every period ratio `ρ ≥ 0`, the invasion probability exceeds
+one half exactly when `ρ < ρ_*`. -/
 theorem invasion_threshold :
     ∃ ρs : ℝ, 3 / 5 < ρs ∧ ρs < 2 / 3 ∧ invasionProbability ρs = 1 / 2 ∧
       ∀ ρ : ℝ, 0 ≤ ρ → (1 / 2 < invasionProbability ρ ↔ ρ < ρs) := by
@@ -712,9 +719,9 @@ theorem fixation_strict_mono (N : ℕ) (w : ℕ → ℝ) (hw : ∀ m, 0 ≤ w m)
       1 - ∑ m ∈ Finset.range N, w m * (1 - q₂ / 2) ^ m := by
   exact OriginOfLifeMonograph.fixation_strict_mono (N := N) (w := w) (hw := hw) (m₀ := m₀) (hm₀ := hm₀) (hm₀N := hm₀N) (hpos := hpos) (q₁ := q₁) (q₂ := q₂) (h0 := h0) (h12 := h12) (h2 := h2)
 
-/-- **Critical specificity.** For a template of length `k` copied with
-per-site specificity `s`, the master fidelity `(s/(1+s))^k` exceeds a
-critical value `q_*` exactly when `s > q_*^(1/k) / (1 - q_*^(1/k))`. -/
+/-- Let `k ≥ 1` be an integer template length, `s ≥ 0` the per-site specificity, and
+`0 < q_* < 1` the target master fidelity. Then `(s/(1+s))^k > q_*` exactly when
+`s > q_*^(1/k) / (1 − q_*^(1/k))`. -/
 theorem critical_specificity (k : ℕ) (hk : k ≠ 0) (qs s : ℝ)
     (hq0 : 0 < qs) (hq1 : qs < 1) (hs : 0 ≤ s) :
     qs < (s / (1 + s)) ^ k ↔
@@ -735,31 +742,31 @@ probability `2^(-g)`. -/
 noncomputable def compositionalWin (ν z : ℝ) : ℝ :=
   ∑' g : ℕ, (1 / 2 : ℝ) ^ (g + 1) * blockWeight z (ν * ((g : ℝ) + 1))
 
-/-- **Integer-throughput law.** For integer throughput `n ≥ 1` the series
-sums to `z^(n-1) (1 + z) / (2 (2 - z^n))`. -/
+/-- For integer throughput `n ≥ 1` and `0 ≤ z ≤ 1`, the compositional win probability equals
+`z^(n−1) (1+z) / (2 (2−z^n))`. -/
 theorem integer_throughput_law (n : ℕ) (hn : 1 ≤ n) (z : ℝ) (hz0 : 0 ≤ z)
     (hz1 : z ≤ 1) :
     compositionalWin (n : ℝ) z = z ^ (n - 1) * (1 + z) / (2 * (2 - z ^ n)) := by
   exact OriginOfLifeMonograph.integer_throughput_law (n := n) (hn := hn) (z := z) (hz0 := hz0) (hz1 := hz1)
 
-/-- The two architectures tie exactly on the curve `2 z^n + z^(n-1) = 2`. -/
+/-- For integer throughput `n ≥ 1` and `0 ≤ z ≤ 1`, the compositional win probability equals
+one half exactly when `2 z^n + z^(n−1) = 2`. -/
 theorem throughput_tie_polynomial (n : ℕ) (hn : 1 ≤ n) (z : ℝ) (hz0 : 0 ≤ z)
     (hz1 : z ≤ 1) :
     compositionalWin (n : ℝ) z = 1 / 2 ↔ 2 * z ^ n + z ^ (n - 1) = 2 := by
   exact OriginOfLifeMonograph.throughput_tie_polynomial (n := n) (hn := hn) (z := z) (hz0 := hz0) (hz1 := hz1)
 
-/-- **The throughput-one cliff.** With perfect copying (`z = 1/2`) the
-compositional founder keeps at least `2/3` below one genome equivalent per
-doubling, exactly `1/2` at one, and at most `1/3` above one. The digital
-fixation probability therefore jumps from at most `1/3` to at least `2/3`. -/
+/-- With perfect copying (`z = 1/2`) and positive throughput `ν`, the compositional win
+probability is at least `2/3` for `0 < ν < 1`, exactly `1/2` at `ν = 1`, and at most `1/3`
+for `ν > 1`. The corresponding digital win probabilities are the complements. -/
 theorem throughput_one_cliff (ν : ℝ) (hν : 0 < ν) :
     (ν < 1 → 2 / 3 ≤ compositionalWin ν (1 / 2)) ∧
     (ν = 1 → compositionalWin ν (1 / 2) = 1 / 2) ∧
     (1 < ν → compositionalWin ν (1 / 2) ≤ 1 / 3) := by
   exact OriginOfLifeMonograph.throughput_one_cliff (ν := ν) (hν := hν)
 
-/-- At throughput one, any imperfect copying leaves the compositional
-founder ahead. -/
+/-- At throughput one and `1/2 < z ≤ 1`, the compositional win probability exceeds one half.
+With `z = 1 − q/2`, this covers master fidelities `0 ≤ q < 1`. -/
 theorem unit_throughput_no_advantage (z : ℝ) (hz : 1 / 2 < z) (hz1 : z ≤ 1) :
     1 / 2 < compositionalWin 1 z := by
   exact OriginOfLifeMonograph.unit_throughput_no_advantage (z := z) (hz := hz) (hz1 := hz1)

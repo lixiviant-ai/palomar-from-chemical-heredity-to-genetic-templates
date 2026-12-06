@@ -152,11 +152,11 @@ theorem reflection_invariant_uniform (k : ℕ) (mass : (Fin k → Bool) → ℝ)
   push_cast
   ring
 
-/-- **Linear return in a shared volume.** For the centered pair
-`(U, V) = (P_i - p, √J (S_i - mean S))` the linearized flow has matrix
-`A = [[-L, 2q], [-q, 0]]`, `L = h p - 2ℓ`, `q = √J s`. The quadratic form
-`Q` below is positive definite and solves `Aᵀ Q + Q A = -4 L q² I`, so every
-centered mode is dissipated at a rate that does not depend on `k`. -/
+/-- Take the centered-mode linearization `A = [[−L, 2q], [−q, 0]]` as input, with `L > 0` and
+`q ≠ 0`. For `Q = [[3q², −Lq], [−Lq, 6q²+L²]]`, the calculation gives `AᵀQ + QA = −4Lq² I`.
+The quadratic form of `Q` is positive on every nonzero vector and the coefficient `4Lq²` is
+positive. Thus along this linear system the quadratic energy decreases for every nonzero
+mode. -/
 theorem centered_mode_lyapunov (L q : ℝ) (hL : 0 < L) (hq : q ≠ 0) :
     (!![-L, 2 * q; -q, 0] : Matrix (Fin 2) (Fin 2) ℝ).transpose *
           !![3 * q ^ 2, -(L * q); -(L * q), 6 * q ^ 2 + L ^ 2] +
@@ -235,8 +235,10 @@ private theorem half_pow_eq_exp (n : ℕ) :
   rw [show -(Real.log 2 * (n : ℝ)) = (n : ℝ) * (-Real.log 2) by ring, Real.exp_nat_mul,
     Real.exp_neg, Real.exp_log (by norm_num : (0 : ℝ) < 2), one_div]
 
-/-- The probability that a daughter receives at least one molecule of every
-slot, for a parent whose slot totals sum to at most `2kM + 1`. -/
+/-- For `k > 0` slots with natural counts `n_i` totaling at most `2kM + 1`, where `M` is a
+natural number, the product `∏_i (1 − 2^(−n_i))` is at most `exp(−k 2^(−(2M+1/k)))`. Under
+independent fair allocation of molecules, the product is the probability that a given
+daughter receives at least one molecule from each slot. -/
 theorem slot_survival_bound {k : ℕ} (hk : 0 < k) (n : Fin k → ℕ) (M : ℕ)
     (hn : ∑ i, n i ≤ 2 * k * M + 1) :
     ∏ i, (1 - (1 / 2 : ℝ) ^ (n i)) ≤

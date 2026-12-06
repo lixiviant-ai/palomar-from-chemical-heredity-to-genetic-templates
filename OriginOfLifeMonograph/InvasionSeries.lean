@@ -232,12 +232,14 @@ private theorem invasionTerm_le {ρ : ℝ} (hρ : 0 ≤ ρ) (m : ℕ) :
     (1 / 2 : ℝ) ^ (m + 1) * phaseWeight (((m : ℝ) + 1) * ρ) ≤ (1 / 2 : ℝ) ^ (m + 1) :=
   mul_le_of_le_one_right (by positivity) (phaseWeight_le_one (by positivity))
 
-/-- The invasion series converges. -/
+/-- The series defining the invasion probability is summable at every nonnegative period
+ratio. -/
 theorem invasion_series_summable (ρ : ℝ) (hρ : 0 ≤ ρ) :
     Summable (fun m : ℕ => (1 / 2 : ℝ) ^ (m + 1) * phaseWeight (((m : ℝ) + 1) * ρ)) :=
   Summable.of_nonneg_of_le (invasionTerm_nonneg hρ) (invasionTerm_le hρ) summable_half_succ
 
-/-- The invasion probability is strictly decreasing in the period ratio. -/
+/-- The invasion probability is strictly decreasing on the interval of nonnegative period
+ratios. -/
 theorem invasion_strictAnti : StrictAntiOn invasionProbability (Set.Ici 0) := by
   intro a ha b hb hab
   have ha' : (0 : ℝ) ≤ a := ha
@@ -252,7 +254,7 @@ theorem invasion_strictAnti : StrictAntiOn invasionProbability (Set.Ici 0) := by
     exact mul_lt_mul_of_pos_left
       (phaseWeight_lt (mul_nonneg hm.le ha') (mul_lt_mul_of_pos_left hab hm)) (by positivity)
 
-/-- The invasion probability is continuous in the period ratio. -/
+/-- The invasion probability is continuous on the interval of nonnegative period ratios. -/
 theorem invasion_continuous : ContinuousOn invasionProbability (Set.Ici 0) := by
   unfold invasionProbability
   refine continuousOn_tsum (u := fun m : ℕ => (1 / 2 : ℝ) ^ (m + 1)) (fun m => ?_)
@@ -357,9 +359,9 @@ theorem invasion_values :
   ⟨invasion_value_zero, invasion_value_three_fifths, invasion_value_two_thirds,
     invasion_value_one⟩
 
-/-- **Renewal-age invasion law.** There is a threshold `ρ_*` strictly between
-`3/5` and `2/3` such that a newborn wins with probability above one half
-exactly when its period ratio is below `ρ_*`. -/
+/-- There is a threshold `ρ_*` strictly between `3/5` and `2/3` at which the invasion
+probability equals one half. For every period ratio `ρ ≥ 0`, the invasion probability exceeds
+one half exactly when `ρ < ρ_*`. -/
 theorem invasion_threshold :
     ∃ ρs : ℝ, 3 / 5 < ρs ∧ ρs < 2 / 3 ∧ invasionProbability ρs = 1 / 2 ∧
       ∀ ρ : ℝ, 0 ≤ ρ → (1 / 2 < invasionProbability ρ ↔ ρ < ρs) := by

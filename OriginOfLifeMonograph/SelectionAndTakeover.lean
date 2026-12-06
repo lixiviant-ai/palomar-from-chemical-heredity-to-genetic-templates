@@ -22,9 +22,9 @@ namespace OriginOfLifeMonograph
 
 open Finset
 
-/-- **Growth on a perturbed ray.** If every slot of a stationary ray satisfies
-`(b - 2ℓ - P_i - g) S_i + e_i f_i = 0` and the mean density is `p`, then the
-growth rate is `g = λ + (1/k) ∑ e_i f_i / S_i` with `λ = b - 2ℓ - p`. -/
+/-- Let `k > 0` be the number of slots and let every signed density satisfy `S_i ≠ 0`. If the
+mean of the `P_i` is `p` and each slot satisfies `(b − 2ℓ − P_i − g) S_i + e_i f_i = 0`, then
+the growth rate on this perturbed ray is `g = b − 2ℓ − p + (1/k) Σ_i (e_i f_i / S_i)`. -/
 theorem perturbed_ray_growth {k : ℕ} (hk : 0 < k) (b ℓ p g : ℝ)
     (P S e f : Fin k → ℝ) (hS : ∀ i, S i ≠ 0)
     (hmean : ∑ i, P i = (k : ℝ) * p)
@@ -42,7 +42,9 @@ theorem perturbed_ray_growth {k : ℕ} (hk : 0 < k) (b ℓ p g : ℝ)
   field_simp
   ring
 
-/-- The first-order gain `c_i` of flipping one slot is positive. -/
+/-- For an integer slot count `k > 0` and parameters `0 < s < p < b`, put `x = (p+s)/2` and
+`y = (p−s)/2`. The displayed first-order flip coefficient `[x(b−x) + y(b−y)]/(k s)` is
+strictly positive. -/
 theorem flip_coefficient_pos (k : ℕ) (hk : 0 < k) (b p s : ℝ)
     (hs : 0 < s) (hsp : s < p) (hpb : p < b) :
     0 < ((p + s) / 2 * (b - (p + s) / 2) + (p - s) / 2 * (b - (p - s) / 2)) /
@@ -55,9 +57,9 @@ theorem flip_coefficient_pos (k : ℕ) (hk : 0 < k) (b p s : ℝ)
     mul_pos (by linarith) (by linarith)
   linarith
 
-/-- **Finite flip gain.** A growth-rate gap that vanishes at zero
-perturbation and whose derivative is at least `c/2` on `(0, e)` is at least
-`c e / 2` at `e`. -/
+/-- Let `e > 0` and `gap(0) = 0`. If the growth-rate gap is continuous on `[0,e]`,
+differentiable on `(0,e)`, and its derivative is at least `c/2` throughout `(0,e)`, then
+`gap(e) ≥ c e / 2`. -/
 theorem flip_gain (gap : ℝ → ℝ) {e c : ℝ} (he : 0 < e) (zero : gap 0 = 0)
     (hc : ContinuousOn gap (Set.Icc 0 e))
     (hd : DifferentiableOn ℝ gap (Set.Ioo 0 e))

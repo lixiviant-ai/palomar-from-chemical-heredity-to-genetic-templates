@@ -2,14 +2,16 @@ version: v0.4
 project:
   name: From Chemical Heredity to Genetic Templates
   description: This Lean package proves 49 results for a model of chemical heredity and competition
-    with genetic templates. Cycle affinities and weighted edge balances describe the thermodynamics.
+    with genetic templates. Cycle affinities and weighted edge balances describe its thermodynamics.
     Shared and local volumes have different stationary storage capacities, and conditional copy
-    bounds quantify the cost of inheritance across repeated divisions. The results bound encounter
-    outcomes from event ranks and locate a unique invasion threshold between 3/5 and 2/3. For templates,
-    they relate finite-support fixation to copying fidelity and characterize takeover thresholds
-    at integer throughput. The continuous-time jump process and the probabilistic limits connecting
-    these results to random division, inheritance and competition lie outside the Lean formalization.
-    The companion paper develops those arguments.
+    bounds quantify inheritance across repeated divisions. For bounded-density phases with positive
+    mobility exponent, the local doubling map contracts to first order at balance. Two site pairings
+    preserve both daughters’ count and volume data and the separate law of their signed excesses.
+    The probabilities that at least one daughter fails differ by one half. Encounter ranks bound
+    competition outcomes, and the invasion series has a unique threshold between 3/5 and 2/3. For
+    templates, the results relate finite-support fixation to copying fidelity and characterize takeover
+    thresholds at integer throughput. The companion paper develops the continuous-time jump process
+    and the probabilistic limits outside this formalization.
   authors:
   - Michael Mislan
   license: Apache-2.0
@@ -145,19 +147,19 @@ statements:
     when `r² ≥ ρ²`.
 - name: OriginOfLife.threshold_concentration
   paper: Theorem 1(ii)-(iv)
-  informal: '`p_ρ` is positive, it is a zero of `G(·, ρ)`, and a concentration `q` maintains contrast
-    `ρ` exactly when `q ≥ p_ρ`.'
+  informal: For `h > 1`, `ℓ ≥ 0` and `0 < ρ < 1`, the threshold `p_ρ` is positive and `G(p_ρ, ρ)
+    = 0`. At any positive concentration `q`, the contrast growth rate `G(q, ρ)` is nonnegative exactly
+    when `q ≥ p_ρ`.
 - name: OriginOfLife.shared_capacity
   paper: Theorem 1(ii)-(iv)
-  informal: '**Capacity of a shared volume.** Fix any sign word. A stationary state of all `k` slots
-    at a common feed, with total concentration at most `D` and founder-aligned contrast at least
-    `ρ` in every slot, exists if and only if `D ≥ k p_ρ`. The criterion is the same for all `2^k`
-    words.'
+  informal: Fix a sign word on `k > 0` slots, with `h > 1`, `ℓ ≥ 0` and `0 < ρ < 1`. A stationary
+    state at a common feed, with positive slot concentrations totaling at most `D` and founder-aligned
+    contrasts in `[ρ,1)`, exists exactly when `D ≥ k p_ρ`.
 - name: OriginOfLife.local_capacity
   paper: Theorem 1(ii)-(iv)
-  informal: '**Capacity of separate local volumes.** If each slot has its own volume and no local
-    concentration may exceed `q`, the same stationary words exist if and only if `q ≥ p_ρ`, independently
-    of `k`.'
+  informal: Fix a sign word on `k > 0` slots, with `h > 1`, `ℓ ≥ 0` and `0 < ρ < 1`. With separate
+    local volumes, a stationary state at a common feed, with every slot concentration positive and
+    at most `q` and founder-aligned contrasts in `[ρ,1)`, exists exactly when `q ≥ p_ρ`.
 - name: OriginOfLife.washout_time_bound
   paper: Theorem 1(ii)-(iv)
   informal: Take `k ≥ 1`, `h > 1`, `ℓ ≥ 0`, `0 < ρ < 1` and a concentration budget `0 < D < k p_ρ`.
@@ -187,10 +189,11 @@ statements:
     of sign reflections gives every word exactly the fraction `2^(-k)` of the total.'
 - name: OriginOfLife.centered_mode_lyapunov
   paper: Theorem 2
-  informal: '**Linear return in a shared volume.** For the centered pair `(U, V) = (P_i - p, √J
-    (S_i - mean S))` the linearized flow has matrix `A = [[-L, 2q], [-q, 0]]`, `L = h p - 2ℓ`, `q
-    = √J s`. The quadratic form `Q` below is positive definite and solves `Aᵀ Q + Q A = -4 L q²
-    I`, so every centered mode is dissipated at a rate that does not depend on `k`.'
+  informal: Take the centered-mode linearization `A = [[−L, 2q], [−q, 0]]` as input, with `L > 0`
+    and `q ≠ 0`. For `Q = [[3q², −Lq], [−Lq, 6q²+L²]]`, the calculation gives `AᵀQ + QA = −4Lq²
+    I`. The quadratic form of `Q` is positive on every nonzero vector and the coefficient `4Lq²`
+    is positive. Thus along this linear system the quadratic energy decreases for every nonzero
+    mode.
 - name: OriginOfLife.mission_copy_budget
   paper: Theorem 2
   informal: Let `k, T` be positive integers, `C, δ > 0`, and `c, M` real. Suppose `fail(0) = 0`
@@ -202,8 +205,10 @@ statements:
     `2^n` cases.
 - name: OriginOfLife.slot_survival_bound
   paper: Theorem 2
-  informal: The probability that a daughter receives at least one molecule of every slot, for a
-    parent whose slot totals sum to at most `2kM + 1`.
+  informal: For `k > 0` slots with natural counts `n_i` totaling at most `2kM + 1`, where `M` is
+    a natural number, the product `∏_i (1 − 2^(−n_i))` is at most `exp(−k 2^(−(2M+1/k)))`. Under
+    independent fair allocation of molecules, the product is the probability that a given daughter
+    receives at least one molecule from each slot.
 - name: OriginOfLife.copy_lower_bound
   paper: Theorem 2
   informal: For positive integers `k, T`, a natural copy count `M` and `0 < δ < 1`, assume `1−δ
@@ -221,7 +226,8 @@ statements:
     strictly between zero and one. This is the multiplier for the linearized return at balance.
 - name: OriginOfLife.contrast_multiplier
   paper: Theorem 3
-  informal: Contrast multiplier per cycle on the polarized ray.
+  informal: For `a > 0` and `λ > 0`, the per-cycle contrast multiplier on the polarized ray is `exp(−2a
+    log(2)/λ) = 2^(−2a/λ) < 1`.
 - name: OriginOfLife.triangular_return_contraction
   paper: Theorem 3
   informal: If `0 ≤ μ < 1` and `0 ≤ ν < 1`, the map `(c,s) ↦ (μc, βc+νs)` is a strict contraction
@@ -230,16 +236,18 @@ statements:
     |s|)`.
 - name: OriginOfLife.bulk_mirror_threshold
   paper: Theorem 3
-  informal: '**Bulk-exchange size ceiling.** With mirror exchange acting in the bulk, the logarithmic
-    gain of a small contrast over one doubling from count `M` to `2M` is the integral of `A - 2ℓ
-    m^θ` against `d log m`. It is positive exactly when `M^θ < A θ log 2 / (2ℓ (2^θ - 1))`.'
+  informal: For `θ > 0`, `ℓ > 0` and `M > 0`, integrating `A − 2ℓ m^θ` against `d log m` from `M`
+    to `2M` gives `A log 2 − 2ℓ M^θ (2^θ − 1)/θ`. This logarithmic gain is positive exactly when
+    `M^θ < A θ log 2 / (2ℓ (2^θ − 1))`.
 - name: OriginOfLife.share_cut_loss
   paper: Theorem 3
-  informal: A complementary cut of the shares into `w + z` and `w - z` lowers the mean share potential
-    by an explicit nonnegative amount.
+  informal: If `|z_i| ≤ w_i` for every slot, the complementary cut produces two nonnegative share
+    vectors `w+z` and `w−z`. The parent potential minus the mean of the daughter potentials equals
+    the displayed sum of nonnegative terms proportional to `z_i²`.
 - name: OriginOfLife.share_restoration_bound
   paper: Theorem 3
-  informal: Redistribution between divisions restores at most its own positive variation.
+  informal: For nonnegative share vectors `x` and `y`, the increase `sharePotential(y) − sharePotential(x)`
+    is at most `Σ_i max(y_i − x_i, 0)`.
 - name: OriginOfLife.marginal_invisibility
   paper: Theorem 3
   informal: For `m ≥ 1`, the two site pairings give both daughters the same counts and volumes on
@@ -254,16 +262,18 @@ statements:
     `1/4` in the swapped pairing.
 - name: OriginOfLife.perturbed_ray_growth
   paper: Theorem 4
-  informal: '**Growth on a perturbed ray.** If every slot of a stationary ray satisfies `(b - 2ℓ
-    - P_i - g) S_i + e_i f_i = 0` and the mean density is `p`, then the growth rate is `g = λ +
-    (1/k) ∑ e_i f_i / S_i` with `λ = b - 2ℓ - p`.'
+  informal: Let `k > 0` be the number of slots and let every signed density satisfy `S_i ≠ 0`. If
+    the mean of the `P_i` is `p` and each slot satisfies `(b − 2ℓ − P_i − g) S_i + e_i f_i = 0`,
+    then the growth rate on this perturbed ray is `g = b − 2ℓ − p + (1/k) Σ_i (e_i f_i / S_i)`.
 - name: OriginOfLife.flip_coefficient_pos
   paper: Theorem 4
-  informal: The first-order gain `c_i` of flipping one slot is positive.
+  informal: For an integer slot count `k > 0` and parameters `0 < s < p < b`, put `x = (p+s)/2`
+    and `y = (p−s)/2`. The displayed first-order flip coefficient `[x(b−x) + y(b−y)]/(k s)` is strictly
+    positive.
 - name: OriginOfLife.flip_gain
   paper: Theorem 4
-  informal: '**Finite flip gain.** A growth-rate gap that vanishes at zero perturbation and whose
-    derivative is at least `c/2` on `(0, e)` is at least `c e / 2` at `e`.'
+  informal: Let `e > 0` and `gap(0) = 0`. If the growth-rate gap is continuous on `[0,e]`, differentiable
+    on `(0,e)`, and its derivative is at least `c/2` throughout `(0,e)`, then `gap(e) ≥ c e / 2`.
 - name: OriginOfLife.cube_expected_order
   paper: Theorem 4
   informal: Consider two independent-bit laws with `0 ≤ p_i ≤ q_i ≤ 1` at every coordinate. If `f(u)
@@ -283,21 +293,23 @@ statements:
     weight is at most `3/8`. In zero-based indexing the hypotheses are `I(0) = I(2) = false`.
 - name: OriginOfLife.invasion_series_summable
   paper: Theorem 4
-  informal: The invasion series converges.
+  informal: The series defining the invasion probability is summable at every nonnegative period
+    ratio.
 - name: OriginOfLife.invasion_strictAnti
   paper: Theorem 4
-  informal: The invasion probability is strictly decreasing in the period ratio.
+  informal: The invasion probability is strictly decreasing on the interval of nonnegative period
+    ratios.
 - name: OriginOfLife.invasion_continuous
   paper: Theorem 4
-  informal: The invasion probability is continuous in the period ratio.
+  informal: The invasion probability is continuous on the interval of nonnegative period ratios.
 - name: OriginOfLife.invasion_values
   paper: Theorem 4
   informal: Exact values. At equal periods a newborn wins one encounter in three.
 - name: OriginOfLife.invasion_threshold
   paper: Theorem 4
-  informal: '**Renewal-age invasion law.** There is a threshold `ρ_*` strictly between `3/5` and
-    `2/3` such that a newborn wins with probability above one half exactly when its period ratio
-    is below `ρ_*`.'
+  informal: There is a threshold `ρ_*` strictly between `3/5` and `2/3` at which the invasion probability
+    equals one half. For every period ratio `ρ ≥ 0`, the invasion probability exceeds one half exactly
+    when `ρ < ρ_*`.
 - name: OriginOfLife.monomer_conservation
   paper: Theorem 5
   informal: '**Mass conservation.** Every finite history of events leaves the total stock unchanged.'
@@ -309,25 +321,26 @@ statements:
     is supported on `0,…,N−1` and its weights sum to one.
 - name: OriginOfLife.critical_specificity
   paper: Theorem 5
-  informal: '**Critical specificity.** For a template of length `k` copied with per-site specificity
-    `s`, the master fidelity `(s/(1+s))^k` exceeds a critical value `q_*` exactly when `s > q_*^(1/k)
-    / (1 - q_*^(1/k))`.'
+  informal: Let `k ≥ 1` be an integer template length, `s ≥ 0` the per-site specificity, and `0
+    < q_* < 1` the target master fidelity. Then `(s/(1+s))^k > q_*` exactly when `s > q_*^(1/k)
+    / (1 − q_*^(1/k))`.
 - name: OriginOfLife.integer_throughput_law
   paper: Theorem 5
-  informal: '**Integer-throughput law.** For integer throughput `n ≥ 1` the series sums to `z^(n-1)
-    (1 + z) / (2 (2 - z^n))`.'
+  informal: For integer throughput `n ≥ 1` and `0 ≤ z ≤ 1`, the compositional win probability equals
+    `z^(n−1) (1+z) / (2 (2−z^n))`.
 - name: OriginOfLife.throughput_tie_polynomial
   paper: Theorem 5
-  informal: The two architectures tie exactly on the curve `2 z^n + z^(n-1) = 2`.
+  informal: For integer throughput `n ≥ 1` and `0 ≤ z ≤ 1`, the compositional win probability equals
+    one half exactly when `2 z^n + z^(n−1) = 2`.
 - name: OriginOfLife.throughput_one_cliff
   paper: Theorem 5
-  informal: '**The throughput-one cliff.** With perfect copying (`z = 1/2`) the compositional founder
-    keeps at least `2/3` below one genome equivalent per doubling, exactly `1/2` at one, and at
-    most `1/3` above one. The digital fixation probability therefore jumps from at most `1/3` to
-    at least `2/3`.'
+  informal: With perfect copying (`z = 1/2`) and positive throughput `ν`, the compositional win
+    probability is at least `2/3` for `0 < ν < 1`, exactly `1/2` at `ν = 1`, and at most `1/3` for
+    `ν > 1`. The corresponding digital win probabilities are the complements.
 - name: OriginOfLife.unit_throughput_no_advantage
   paper: Theorem 5
-  informal: At throughput one, any imperfect copying leaves the compositional founder ahead.
+  informal: At throughput one and `1/2 < z ≤ 1`, the compositional win probability exceeds one half.
+    With `z = 1 − q/2`, this covers master fidelities `0 ≤ q < 1`.
 - name: OriginOfLife.critical_fidelity_root
   paper: Theorem 5
   informal: '**Critical fidelity.** For every integer throughput `n ≥ 2` the tie polynomial has

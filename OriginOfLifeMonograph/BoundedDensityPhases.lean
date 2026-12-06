@@ -67,7 +67,8 @@ theorem sublinear_share_contraction (θ : ℝ) (hθ : 0 < θ) :
     rw [e, Real.rpow_sub h2, Real.rpow_one]
     field_simp
 
-/-- Contrast multiplier per cycle on the polarized ray. -/
+/-- For `a > 0` and `λ > 0`, the per-cycle contrast multiplier on the polarized ray is
+`exp(−2a log(2)/λ) = 2^(−2a/λ) < 1`. -/
 theorem contrast_multiplier (a lam : ℝ) (ha : 0 < a) (hl : 0 < lam) :
     Real.exp (-2 * a * (Real.log 2 / lam)) = (2 : ℝ) ^ (-2 * a / lam) ∧
       (2 : ℝ) ^ (-2 * a / lam) < 1 := by
@@ -116,10 +117,9 @@ theorem triangular_return_contraction (μ ν β : ℝ) (hμ0 : 0 ≤ μ) (hμ : 
     have h5 : 0 ≤ (1 - ν) * |c| := mul_nonneg h1ν.le (abs_nonneg c)
     nlinarith
 
-/-- **Bulk-exchange size ceiling.** With mirror exchange acting in the bulk,
-the logarithmic gain of a small contrast over one doubling from count `M` to
-`2M` is the integral of `A - 2ℓ m^θ` against `d log m`. It is positive
-exactly when `M^θ < A θ log 2 / (2ℓ (2^θ - 1))`. -/
+/-- For `θ > 0`, `ℓ > 0` and `M > 0`, integrating `A − 2ℓ m^θ` against `d log m` from `M` to
+`2M` gives `A log 2 − 2ℓ M^θ (2^θ − 1)/θ`. This logarithmic gain is positive exactly when
+`M^θ < A θ log 2 / (2ℓ (2^θ − 1))`. -/
 theorem bulk_mirror_threshold (A ℓ θ M : ℝ) (hθ : 0 < θ) (hℓ : 0 < ℓ) (hM : 0 < M) :
     (∫ m in M..(2 * M), (A * m⁻¹ - 2 * ℓ * m ^ (θ - 1))) =
         A * Real.log 2 - 2 * ℓ * M ^ θ * ((2 : ℝ) ^ θ - 1) / θ ∧
@@ -155,8 +155,9 @@ noncomputable def sharePotential {k : ℕ} (w : Fin k → ℝ) : ℝ :=
 private lemma share_denom_pos (k : ℕ) {x : ℝ} (hx : 0 ≤ x) : 0 < 1 + (k : ℝ) * x := by
   positivity
 
-/-- A complementary cut of the shares into `w + z` and `w - z` lowers the
-mean share potential by an explicit nonnegative amount. -/
+/-- If `|z_i| ≤ w_i` for every slot, the complementary cut produces two nonnegative share
+vectors `w+z` and `w−z`. The parent potential minus the mean of the daughter potentials
+equals the displayed sum of nonnegative terms proportional to `z_i²`. -/
 theorem share_cut_loss {k : ℕ} (w z : Fin k → ℝ) (hw : ∀ i, |z i| ≤ w i) :
     sharePotential w -
         (sharePotential (fun i => w i + z i) + sharePotential (fun i => w i - z i)) / 2 =
@@ -189,8 +190,8 @@ theorem share_cut_loss {k : ℕ} (w z : Fin k → ℝ) (hw : ∀ i, |z i| ≤ w 
     exact div_nonneg (mul_nonneg (Nat.cast_nonneg k) (sq_nonneg _))
       (mul_pos (mul_pos ha hb) hc).le
 
-/-- Redistribution between divisions restores at most its own positive
-variation. -/
+/-- For nonnegative share vectors `x` and `y`, the increase
+`sharePotential(y) − sharePotential(x)` is at most `Σ_i max(y_i − x_i, 0)`. -/
 theorem share_restoration_bound {k : ℕ} (x y : Fin k → ℝ)
     (hx : ∀ i, 0 ≤ x i) (hy : ∀ i, 0 ≤ y i) :
     sharePotential y - sharePotential x ≤ ∑ i, max (y i - x i) 0 := by
