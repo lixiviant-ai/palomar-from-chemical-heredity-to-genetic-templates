@@ -1,0 +1,752 @@
+module
+
+public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+public import Mathlib.Analysis.SpecialFunctions.Log.Base
+public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+public import Mathlib.Analysis.SpecialFunctions.Sqrt
+public import Mathlib.Analysis.Calculus.Deriv.MeanValue
+public import Mathlib.Topology.Algebra.InfiniteSum.Real
+public import Mathlib.LinearAlgebra.Matrix.Notation
+public import Mathlib.Data.Fintype.BigOperators
+public import Mathlib.Data.Fintype.Powerset
+public import Mathlib.Data.Fintype.Pi
+public import Mathlib.Algebra.Order.Floor.Semiring
+
+/-!
+# From reversible chemistry to digital heredity: the formal statements
+
+This file is the statement-only specification that accompanies the monograph
+*Concentration, division and the passage from compositional to digital
+heredity*. It contains definitions and theorem statements and no proofs:
+every theorem body is `sorry` here and is proved, with the identical
+statement, in `Solution.lean`.
+
+The model. Each of `k` slots holds two resident species `X_i`, `Y_i`. A
+maintained bath supplies fuel `F` at activity `b` and waste `W` at activity
+one. The reversible reactions are
+
+    F + X_i ⇌ 2 X_i,   F + Y_i ⇌ 2 Y_i,   X_i + Y_i ⇌ 2 W,   X_i ⇌ Y_i,
+
+with relative coefficients `1, 1, h, ℓ` (`h > 1`, `ℓ > 0`). A compartment
+divides when its resident count first reaches `2kM`, and every molecule is
+allotted to one of two daughters by an independent fair coin.
+
+The five sections follow Theorems 1 to 5 of the paper.
+
+* Section 1, *thermodynamic balance*: stoichiometry, cycle affinity, and
+  count-level detailed balance at `b = 1` for every number of slots.
+* Section 2, *concentration capacity*: the concentration needed to hold a
+  contrast, the exact capacity of a shared and of a local volume, a washout
+  time bound and the single-slot Lyapunov function.
+* Section 3, *emergence and shared-volume heredity*: the geometric-mean
+  energy identity, uniform word selection, the linear return, and the
+  logarithmic copy law with its matching lower bound.
+* Section 4, *bounded-density phases*: sublinear contraction, the
+  bulk-exchange size threshold, the share potential, and a pair of site
+  assignments with equal marginals whose joint failure probabilities differ
+  by exactly one half.
+* Section 5, *selection and template takeover*: growth on a perturbed ray,
+  the neutral control, encounter ranks, the uniform-phase invasion series and
+  its threshold, monomer conservation, and the throughput law.
+
+What is *not* stated here. The paper's stochastic theorems concern a
+continuous-time jump Markov process with a random division time. Their
+concentration, stopping-time and central-limit steps are proved by
+conventional analysis in the paper's technical appendix. This file states
+the exact algebraic, combinatorial, differential and series identities on
+which those arguments rest; it does not define the Markov process.
+-/
+
+@[expose] public section
+
+namespace OriginOfLife
+
+open Finset
+
+/-! ## Section 1. Thermodynamic balance (Theorem 1, first half) -/
+
+/-- Net change of the counts of `(F, W, X, Y)` in one slot after `a` firings
+of `F + X → 2X`, `b` of `F + Y → 2Y`, `c` of `X + Y → 2W` and `d` of `X → Y`.
+Negative entries count reverse firings. -/
+def netChange (a b c d : ℤ) : ℤ × ℤ × ℤ × ℤ :=
+  (-a - b, 2 * c, a - c - d, b - c + d)
+
+/-- Every reaction conserves the number of unit masses. -/
+theorem unit_mass_conservation (a b c d : ℤ) :
+    (netChange a b c d).1 + (netChange a b c d).2.1 +
+      (netChange a b c d).2.2.1 + (netChange a b c d).2.2.2 = 0 := by
+  sorry
+
+/-- The cycles that restore both residents are exactly `(c + d, c - d, c, d)`.
+Such a cycle converts `2c` units of fuel into waste. -/
+theorem internal_cycles (a b c d : ℤ) :
+    (netChange a b c d).2.2 = (0, 0) ↔ a = c + d ∧ b = c - d := by
+  sorry
+
+/-- Cycle affinity. With fuel activity `b`, waste activity one and resident
+activities `x`, `y`, the reaction affinities are `log b - log x`,
+`log b - log y`, `log x + log y` and `log x - log y`. Around any internal
+cycle they sum to `2c log b`: the product of forward-to-reverse flux ratios is
+`b ^ (2c)`, and it equals one exactly at `b = 1`. -/
+theorem cycle_affinity_law (b x y : ℝ) (c d : ℤ) :
+    ((c : ℝ) + d) * (Real.log b - Real.log x) +
+      ((c : ℝ) - d) * (Real.log b - Real.log y) +
+      (c : ℝ) * (Real.log x + Real.log y) +
+      (d : ℝ) * (Real.log x - Real.log y) = 2 * (c : ℝ) * Real.log b := by
+  sorry
+
+/-- Total resident count of a `k`-slot state. -/
+def total {k : ℕ} (x y : Fin k → ℕ) : ℕ := ∑ i, (x i + y i)
+
+/-- The state with one more molecule in slot `i`. -/
+def bump {k : ℕ} (x : Fin k → ℕ) (i : Fin k) : Fin k → ℕ :=
+  Function.update x i (x i + 1)
+
+/-- Equilibrium weight of the shared-pressure ensemble at pressure `D`:
+`n! D^(-n) / ∏ x_i! y_i!` with `n` the total count. -/
+noncomputable def sharedWeight {k : ℕ} (D : ℝ) (x y : Fin k → ℕ) : ℝ :=
+  ((total x y).factorial : ℝ) /
+    (D ^ total x y * ∏ i, (((x i).factorial : ℝ) * ((y i).factorial : ℝ)))
+
+/-- Count-level detailed balance in a shared volume, for every number of
+slots, every state and every slot. At `b = 1` the count rates are: unit
+birth `x_i`, unit loss `D x_i (x_i - 1) / n`, pair input `h (n + 1) / D`,
+pair loss `h D x_i y_i / n`, mirror exchange `ℓ x_i`. Each line equates the
+probability flux of one reaction with that of its reverse. -/
+theorem shared_detailed_balance {k : ℕ} (D h ℓ : ℝ) (hD : 0 < D)
+    (x y : Fin k → ℕ) (i : Fin k) :
+    -- F + X_i ⇌ 2 X_i
+    sharedWeight D x y * (x i : ℝ) =
+      sharedWeight D (bump x i) y *
+        (D * ((x i : ℝ) + 1) * (x i : ℝ) / ((total x y : ℝ) + 1)) ∧
+    -- F + Y_i ⇌ 2 Y_i
+    sharedWeight D x y * (y i : ℝ) =
+      sharedWeight D x (bump y i) *
+        (D * ((y i : ℝ) + 1) * (y i : ℝ) / ((total x y : ℝ) + 1)) ∧
+    -- 2 W ⇌ X_i + Y_i
+    sharedWeight D x y * (h * ((total x y : ℝ) + 1) / D) =
+      sharedWeight D (bump x i) (bump y i) *
+        (h * D * ((x i : ℝ) + 1) * ((y i : ℝ) + 1) / ((total x y : ℝ) + 2)) ∧
+    -- X_i ⇌ Y_i
+    sharedWeight D (bump x i) y * (ℓ * ((x i : ℝ) + 1)) =
+      sharedWeight D x (bump y i) * (ℓ * ((y i : ℝ) + 1)) := by
+  sorry
+
+/-- Equilibrium weight of one local phase at internal pressure `p`. -/
+noncomputable def slotWeight (p : ℝ) (x y : ℕ) : ℝ :=
+  ((x + y).factorial : ℝ) / (p ^ (x + y) * ((x.factorial : ℝ) * (y.factorial : ℝ)))
+
+/-- Equilibrium weight of `k` independent local phases. -/
+noncomputable def localWeight {k : ℕ} (p : ℝ) (x y : Fin k → ℕ) : ℝ :=
+  ∏ i, slotWeight p (x i) (y i)
+
+/-- Interfacial mobility of a reaction joining slot totals `n` and `n'`. It
+is symmetric in its two arguments, and `θ = 0` gives volume-proportional
+kinetics. -/
+noncomputable def mobility (θ : ℝ) (n n' : ℕ) : ℝ := ((max n n' : ℕ) : ℝ) ^ (-θ)
+
+/-- Count-level detailed balance for independent local phases, for every
+number of slots, every sublinear exponent `θ` and every rate perturbation
+`e_i` of the reaction `F + X_i ⇌ 2 X_i`. The local rates are the shared ones
+with `(D, n)` replaced by `(p, n_i)`; both directions of a reaction carry the
+same mobility and the same factor `1 + e_i`. -/
+theorem local_detailed_balance {k : ℕ} (p h ℓ θ : ℝ) (hp : 0 < p)
+    (e : Fin k → ℝ) (x y : Fin k → ℕ) (i : Fin k) :
+    -- F + X_i ⇌ 2 X_i, perturbed by 1 + e_i
+    localWeight p x y *
+        ((1 + e i) * mobility θ (x i + y i) (x i + y i + 1) * (x i : ℝ)) =
+      localWeight p (bump x i) y *
+        ((1 + e i) * mobility θ (x i + y i) (x i + y i + 1) *
+          (p * ((x i : ℝ) + 1) * (x i : ℝ) / ((x i : ℝ) + (y i : ℝ) + 1))) ∧
+    -- F + Y_i ⇌ 2 Y_i
+    localWeight p x y * (mobility θ (x i + y i) (x i + y i + 1) * (y i : ℝ)) =
+      localWeight p x (bump y i) *
+        (mobility θ (x i + y i) (x i + y i + 1) *
+          (p * ((y i : ℝ) + 1) * (y i : ℝ) / ((x i : ℝ) + (y i : ℝ) + 1))) ∧
+    -- 2 W ⇌ X_i + Y_i
+    localWeight p x y *
+        (mobility θ (x i + y i) (x i + y i + 2) *
+          (h * ((x i : ℝ) + (y i : ℝ) + 1) / p)) =
+      localWeight p (bump x i) (bump y i) *
+        (mobility θ (x i + y i) (x i + y i + 2) *
+          (h * p * ((x i : ℝ) + 1) * ((y i : ℝ) + 1) / ((x i : ℝ) + (y i : ℝ) + 2))) ∧
+    -- X_i ⇌ Y_i
+    localWeight p (bump x i) y *
+        (mobility θ (x i + y i + 1) (x i + y i + 1) * (ℓ * ((x i : ℝ) + 1))) =
+      localWeight p x (bump y i) *
+        (mobility θ (x i + y i + 1) (x i + y i + 1) * (ℓ * ((y i : ℝ) + 1))) := by
+  sorry
+
+/-- The defect of a prescribed volume. Let the compartment volume be a
+function of the total count with values `V₀, V₁, V₂` at totals `n, n+1, n+2`,
+and use mass-action count rates. Around the circuit *birth of X, birth of Y,
+loss of a pair* the product of forward rates over the product of reverse
+rates is `b² · V₁ / V₀`. At `b = 1` the circuit is balanced only if the
+volume does not change, which is why a volume that depends on the count must
+be treated in a pressure ensemble. -/
+theorem fixed_volume_cycle_defect (b x y V₀ V₁ V₂ : ℝ)
+    (hx : 0 < x) (hy : 0 < y) (h₀ : 0 < V₀) (h₁ : 0 < V₁) (h₂ : 0 < V₂) :
+    ((b * x) * (b * y) * ((x + 1) * (y + 1) / V₂)) /
+        (V₀ * ((y + 1) * y / V₂) * ((x + 1) * x / V₁)) = b ^ 2 * (V₁ / V₀) ∧
+    (b = 1 →
+      (((b * x) * (b * y) * ((x + 1) * (y + 1) / V₂)) /
+        (V₀ * ((y + 1) * y / V₂) * ((x + 1) * x / V₁)) = 1 ↔ V₁ = V₀)) := by
+  sorry
+
+/-! ## Section 2. Concentration capacity (Theorem 1, second half) -/
+
+/-- Logarithmic growth rate of the fractional contrast `|r|` of a slot held
+at resident concentration `p`: `G = -2ℓ - 2h/p + J p (1 - r²)`, `J = (h-1)/2`.
+The term `-2h/p` is the reverse pair input. -/
+noncomputable def G (h ℓ p r : ℝ) : ℝ :=
+  -2 * ℓ - 2 * h / p + (h - 1) / 2 * p * (1 - r ^ 2)
+
+/-- The concentration `p_ρ` at which a contrast `ρ` is exactly maintained. -/
+noncomputable def pCrit (h ℓ ρ : ℝ) : ℝ :=
+  2 * (ℓ + Real.sqrt (ℓ ^ 2 + h * (h - 1) * (1 - ρ ^ 2))) / ((h - 1) * (1 - ρ ^ 2))
+
+/-- Drift of the signed concentration `d = p r` of one slot at feed `b`. -/
+noncomputable def signedDrift (b ℓ p r : ℝ) : ℝ := p * r * (b - 2 * ℓ - p)
+
+/-- Drift of the resident concentration `p` of one slot at feed `b`. -/
+noncomputable def concentrationDrift (b h p r : ℝ) : ℝ :=
+  b * p - (h + 1) / 2 * p ^ 2 + (h - 1) / 2 * (p * r) ^ 2 + 2 * h
+
+/-- Tangent identity. `G` lies below each of its tangents in `p`, with an
+explicit nonnegative gap; this is the concavity used in the capacity proof. -/
+theorem tangent_concavity (h ℓ p q r ρ : ℝ) (hp : p ≠ 0) (hq : q ≠ 0) :
+    G h ℓ q ρ + (2 * h / q ^ 2 + (h - 1) / 2 * (1 - ρ ^ 2)) * (p - q) - G h ℓ p r =
+      2 * h * (p - q) ^ 2 / (p * q ^ 2) + (h - 1) / 2 * p * (r ^ 2 - ρ ^ 2) := by
+  sorry
+
+/-- `p_ρ` is positive, it is a zero of `G(·, ρ)`, and a concentration `q`
+maintains contrast `ρ` exactly when `q ≥ p_ρ`. -/
+theorem threshold_concentration (h ℓ ρ : ℝ) (hh : 1 < h) (hℓ : 0 ≤ ℓ)
+    (hρ : 0 < ρ) (hρ1 : ρ < 1) :
+    0 < pCrit h ℓ ρ ∧ G h ℓ (pCrit h ℓ ρ) ρ = 0 ∧
+      ∀ q : ℝ, 0 < q → (0 ≤ G h ℓ q ρ ↔ pCrit h ℓ ρ ≤ q) := by
+  sorry
+
+/-- **Capacity of a shared volume.** Fix any sign word. A stationary state of
+all `k` slots at a common feed, with total concentration at most `D` and
+founder-aligned contrast at least `ρ` in every slot, exists if and only if
+`D ≥ k p_ρ`. The criterion is the same for all `2^k` words. -/
+theorem shared_capacity {k : ℕ} (hk : 0 < k) (word : Fin k → Bool)
+    (h ℓ ρ D : ℝ) (hh : 1 < h) (hℓ : 0 ≤ ℓ) (hρ : 0 < ρ) (hρ1 : ρ < 1) :
+    (∃ (b : ℝ) (p r : Fin k → ℝ), (∀ i, 0 < p i) ∧ (∑ i, p i ≤ D) ∧
+        (∀ i, ρ ≤ (if word i then r i else -r i)) ∧ (∀ i, (r i) ^ 2 < 1) ∧
+        (∀ i, signedDrift b ℓ (p i) (r i) = 0) ∧
+        (∀ i, concentrationDrift b h (p i) (r i) = 0)) ↔
+      (k : ℝ) * pCrit h ℓ ρ ≤ D := by
+  sorry
+
+/-- **Capacity of separate local volumes.** If each slot has its own volume
+and no local concentration may exceed `q`, the same stationary words exist
+if and only if `q ≥ p_ρ`, independently of `k`. -/
+theorem local_capacity {k : ℕ} (hk : 0 < k) (word : Fin k → Bool)
+    (h ℓ ρ q : ℝ) (hh : 1 < h) (hℓ : 0 ≤ ℓ) (hρ : 0 < ρ) (hρ1 : ρ < 1) :
+    (∃ (b : ℝ) (p r : Fin k → ℝ), (∀ i, 0 < p i) ∧ (∀ i, p i ≤ q) ∧
+        (∀ i, ρ ≤ (if word i then r i else -r i)) ∧ (∀ i, (r i) ^ 2 < 1) ∧
+        (∀ i, signedDrift b ℓ (p i) (r i) = 0) ∧
+        (∀ i, concentrationDrift b h (p i) (r i) = 0)) ↔
+      pCrit h ℓ ρ ≤ q := by
+  sorry
+
+/-- **Washout below capacity.** Let the founder-aligned contrasts `r_i(t)`
+obey `(log r_i)' = G(p_i, r_i)` on `[0, T]` for arbitrary positive
+concentrations `p_i(t)` whose sum never exceeds a budget `D < k p_ρ`. If
+every slot keeps `ρ ≤ r_i ≤ 1` throughout, then
+`T ≤ log(1/ρ) / (-G(D/k, ρ))`. -/
+theorem washout_time_bound {k : ℕ} (hk : 0 < k) (h ℓ ρ D T : ℝ)
+    (hh : 1 < h) (hℓ : 0 ≤ ℓ) (hρ : 0 < ρ) (hρ1 : ρ < 1)
+    (hD : 0 < D) (hlow : D < (k : ℝ) * pCrit h ℓ ρ) (hT : 0 ≤ T)
+    (p r : Fin k → ℝ → ℝ)
+    (hp : ∀ i, ∀ t ∈ Set.Icc (0 : ℝ) T, 0 < p i t)
+    (budget : ∀ t ∈ Set.Icc (0 : ℝ) T, ∑ i, p i t ≤ D)
+    (margin : ∀ i, ∀ t ∈ Set.Icc (0 : ℝ) T, ρ ≤ r i t ∧ r i t ≤ 1)
+    (dyn : ∀ i, ∀ t ∈ Set.Icc (0 : ℝ) T,
+      HasDerivWithinAt (fun s => Real.log (r i s)) (G h ℓ (p i t) (r i t))
+        (Set.Icc (0 : ℝ) T) t) :
+    G h ℓ (D / k) ρ < 0 ∧ T ≤ Real.log (1 / ρ) / (-(G h ℓ (D / k) ρ)) := by
+  sorry
+
+/-- **Single-slot Lyapunov function.** Along any solution of the slot
+equations `p' = b p - H p² + J u + 2h`, `u' = 2u (B - p)` with `u = d²`,
+`B = b - 2ℓ`, and `Z` the squared signed concentration of the polarized
+equilibrium, the function `V = (p - B)²/2 + (J/2)(u - Z - Z log(u/Z))` has
+derivative `-(H (p + B) - b)(p - B)²`. -/
+theorem single_slot_lyapunov (b h ℓ Z : ℝ) (p u : ℝ → ℝ) (t p' u' : ℝ)
+    (hpd : HasDerivAt p p' t) (hud : HasDerivAt u u' t)
+    (hp' : p' = b * p t - (h + 1) / 2 * (p t) ^ 2 + (h - 1) / 2 * u t + 2 * h)
+    (hu' : u' = 2 * u t * (b - 2 * ℓ - p t))
+    (hu : 0 < u t) (hZ : 0 < Z)
+    (heq : b * (b - 2 * ℓ) - (h + 1) / 2 * (b - 2 * ℓ) ^ 2 + (h - 1) / 2 * Z + 2 * h = 0) :
+    HasDerivAt
+      (fun s => (p s - (b - 2 * ℓ)) ^ 2 / 2 +
+        (h - 1) / 4 * (u s - Z - Z * Real.log (u s / Z)))
+      (-((h + 1) / 2 * (p t + (b - 2 * ℓ)) - b) * (p t - (b - 2 * ℓ)) ^ 2) t := by
+  sorry
+
+/-- The Lyapunov damping coefficient is positive on the polarized branch,
+where `J B > 2ℓ`. -/
+theorem lyapunov_damping_positive (h ℓ B p : ℝ) (hp : 0 ≤ p) (hh : 1 < h)
+    (branch : 4 * ℓ < (h - 1) * B) :
+    0 < (h + 1) / 2 * (p + B) - (B + 2 * ℓ) := by
+  sorry
+
+/-! ## Section 3. Emergence and shared-volume heredity (Theorem 2) -/
+
+/-- Resident production of a slot in normalized shared-volume variables:
+`F = b P + 2h - H P² + J S²`. -/
+noncomputable def slotFlux (b h P S : ℝ) : ℝ :=
+  b * P + 2 * h - (h + 1) / 2 * P ^ 2 + (h - 1) / 2 * S ^ 2
+
+/-- Instantaneous growth rate of total mass, `g = mean(F) / p`. -/
+noncomputable def growthRate {k : ℕ} (b h p : ℝ) (P S : Fin k → ℝ) : ℝ :=
+  (∑ i, slotFlux b h (P i) (S i)) / ((k : ℝ) * p)
+
+/-- Geometric mean `ζ = (∏ S_i)^(1/k)` of positive signed densities. -/
+noncomputable def geomMean {k : ℕ} (S : Fin k → ℝ) : ℝ :=
+  Real.exp ((∑ i, Real.log (S i)) / (k : ℝ))
+
+/-- The normalized energy `½ mean(A²) + (J/2) mean(V²)` with
+`A_i = (P_i - p)/ζ` and `V_i = S_i/ζ`. -/
+noncomputable def normalizedEnergy {k : ℕ} (h p : ℝ) (P S : Fin k → ℝ) : ℝ :=
+  (∑ i, (((P i - p) / geomMean S) ^ 2 / 2 + (h - 1) / 4 * (S i / geomMean S) ^ 2)) /
+    (k : ℝ)
+
+/-- **Geometric-mean dissipation identity.** Along any solution of the
+shared-volume equations `P_i' = F_i - g P_i`, `S_i' = (b - 2ℓ - P_i - g) S_i`
+in the positive orthant, with mean density `p`, the normalized energy obeys
+
+    E' = - mean((H P_i + J p - 2ℓ) A_i²).
+
+The growth rate `g`, whose sign is not controlled, has cancelled. -/
+theorem geometric_mean_dissipation {k : ℕ} (hk : 0 < k) (b h ℓ p : ℝ) (hp : 0 < p)
+    (P S : Fin k → ℝ → ℝ) (t : ℝ)
+    (hS : ∀ i, 0 < S i t) (hmean : ∑ i, P i t = (k : ℝ) * p)
+    (hP' : ∀ i, HasDerivAt (P i)
+      (slotFlux b h (P i t) (S i t) -
+        growthRate b h p (fun j => P j t) (fun j => S j t) * P i t) t)
+    (hS' : ∀ i, HasDerivAt (S i)
+      ((b - 2 * ℓ - P i t - growthRate b h p (fun j => P j t) (fun j => S j t)) *
+        S i t) t) :
+    HasDerivAt (fun s => normalizedEnergy h p (fun j => P j s) (fun j => S j s))
+      (-(∑ i, ((h + 1) / 2 * P i t + (h - 1) / 2 * p - 2 * ℓ) *
+          ((P i t - p) / geomMean (fun j => S j t)) ^ 2) / (k : ℝ)) t := by
+  sorry
+
+/-- **Uniform word selection.** A mass on sign words that is invariant under
+the group of sign reflections gives every word exactly the fraction `2^(-k)`
+of the total. -/
+theorem reflection_invariant_uniform (k : ℕ) (mass : (Fin k → Bool) → ℝ)
+    (inv : ∀ u w : Fin k → Bool, mass (fun i => xor (u i) (w i)) = mass w)
+    (w : Fin k → Bool) :
+    mass w = (∑ v, mass v) / (2 : ℝ) ^ k := by
+  sorry
+
+/-- **Linear return in a shared volume.** For the centered pair
+`(U, V) = (P_i - p, √J (S_i - mean S))` the linearized flow has matrix
+`A = [[-L, 2q], [-q, 0]]`, `L = h p - 2ℓ`, `q = √J s`. The quadratic form
+`Q` below is positive definite and solves `Aᵀ Q + Q A = -4 L q² I`, so every
+centered mode is dissipated at a rate that does not depend on `k`. -/
+theorem centered_mode_lyapunov (L q : ℝ) (hL : 0 < L) (hq : q ≠ 0) :
+    (!![-L, 2 * q; -q, 0] : Matrix (Fin 2) (Fin 2) ℝ).transpose *
+          !![3 * q ^ 2, -(L * q); -(L * q), 6 * q ^ 2 + L ^ 2] +
+        !![3 * q ^ 2, -(L * q); -(L * q), 6 * q ^ 2 + L ^ 2] *
+          !![-L, 2 * q; -q, 0] =
+      (-(4 * L * q ^ 2)) • (1 : Matrix (Fin 2) (Fin 2) ℝ) ∧
+    (∀ U V : ℝ, (U, V) ≠ (0, 0) →
+      0 < 3 * q ^ 2 * U ^ 2 - 2 * L * q * U * V + (6 * q ^ 2 + L ^ 2) * V ^ 2) ∧
+    0 < 4 * L * q ^ 2 := by
+  sorry
+
+/-- **Sufficient copy number.** If the probability of a first failure grows
+by at most `C k e^(-cM)` per inspected division, then `T` divisions fail with
+probability at most `δ` as soon as `c M ≥ log(C k T / δ)`. -/
+theorem mission_copy_budget (fail : ℕ → ℝ) (C c M δ : ℝ) (k T : ℕ)
+    (hC : 0 < C) (hk : 0 < k) (hT : 0 < T) (hδ : 0 < δ)
+    (zero : fail 0 = 0)
+    (step : ∀ n, fail (n + 1) ≤ fail n + C * k * Real.exp (-c * M))
+    (budget : Real.log (C * k * T / δ) ≤ c * M) :
+    fail T ≤ δ := by
+  sorry
+
+/-- A fair allotment of `n` molecules leaves a given daughter empty in exactly
+one of the `2^n` cases. -/
+theorem nonempty_allocations (n : ℕ) :
+    ((Finset.univ : Finset (Finset (Fin n))).filter (fun a => a.Nonempty)).card =
+      2 ^ n - 1 := by
+  sorry
+
+/-- The probability that a daughter receives at least one molecule of every
+slot, for a parent whose slot totals sum to at most `2kM + 1`. -/
+theorem slot_survival_bound {k : ℕ} (hk : 0 < k) (n : Fin k → ℕ) (M : ℕ)
+    (hn : ∑ i, n i ≤ 2 * k * M + 1) :
+    ∏ i, (1 - (1 / 2 : ℝ) ^ (n i)) ≤
+      Real.exp (-(k : ℝ) * (2 : ℝ) ^ (-(2 * (M : ℝ) + 1 / (k : ℝ)))) := by
+  sorry
+
+/-- **Necessary copy number.** If a `T`-division mission succeeds with
+probability at least `1 - δ`, then
+`2M ≥ log₂(kT / (-log(1 - δ))) - 1/k`. Together with `mission_copy_budget`
+this fixes the copy cost at order `log(kT/δ)`. -/
+theorem copy_lower_bound (k T M : ℕ) (hk : 0 < k) (hT : 0 < T) (δ : ℝ)
+    (hδ : 0 < δ) (hδ1 : δ < 1)
+    (mission : 1 - δ ≤
+      (Real.exp (-(k : ℝ) * (2 : ℝ) ^ (-(2 * (M : ℝ) + 1 / (k : ℝ))))) ^ T) :
+    Real.logb 2 ((k : ℝ) * T / (-Real.log (1 - δ))) - 1 / (k : ℝ) ≤ 2 * (M : ℝ) := by
+  sorry
+
+/-! ## Section 4. Bounded-density phases (Theorem 3) -/
+
+/-- Growth of a local phase with sublinear mobility: the solution of
+`u' = λ u^(1-θ)` is `u(t) = (u₀^θ + θ λ t)^(1/θ)`. Thus `u^θ` gains the same
+increment in every slot. -/
+theorem sublinear_growth_law (θ lam u₀ t : ℝ) (hθ : 0 < θ) (hu : 0 < u₀)
+    (hpos : 0 < u₀ ^ θ + θ * lam * t) :
+    HasDerivAt (fun s => (u₀ ^ θ + θ * lam * s) ^ (1 / θ))
+      (lam * ((u₀ ^ θ + θ * lam * t) ^ (1 / θ)) ^ (1 - θ)) t := by
+  sorry
+
+/-- One growth-and-division cycle of a slot of relative size `u₀`, in a
+compartment whose mean slot doubles from one to two. -/
+noncomputable def doublingMap (θ u₀ : ℝ) : ℝ := (u₀ ^ θ + (2 : ℝ) ^ θ - 1) ^ (1 / θ) / 2
+
+/-- **Sublinear contraction.** The balanced state is fixed and a size
+displacement is multiplied by exactly `2^(-θ) < 1` per cycle. -/
+theorem sublinear_share_contraction (θ : ℝ) (hθ : 0 < θ) :
+    doublingMap θ 1 = 1 ∧ HasDerivAt (doublingMap θ) ((2 : ℝ) ^ (-θ)) 1 ∧
+      0 < (2 : ℝ) ^ (-θ) ∧ (2 : ℝ) ^ (-θ) < 1 := by
+  sorry
+
+/-- Contrast multiplier per cycle on the polarized ray. -/
+theorem contrast_multiplier (a lam : ℝ) (ha : 0 < a) (hl : 0 < lam) :
+    Real.exp (-2 * a * (Real.log 2 / lam)) = (2 : ℝ) ^ (-2 * a / lam) ∧
+      (2 : ℝ) ^ (-2 * a / lam) < 1 := by
+  sorry
+
+/-- **Triangular return.** A cut map with contrast multiplier `μ < 1`, size
+multiplier `ν < 1` and an arbitrary coupling `β` from contrast into size is a
+strict contraction in a suitably weighted maximum norm. -/
+theorem triangular_return_contraction (μ ν β : ℝ) (hμ0 : 0 ≤ μ) (hμ : μ < 1)
+    (hν0 : 0 ≤ ν) (hν : ν < 1) :
+    ∃ W κ : ℝ, 0 < W ∧ 0 ≤ κ ∧ κ < 1 ∧
+      ∀ c s : ℝ, max (W * |μ * c|) (|β * c + ν * s|) ≤ κ * max (W * |c|) (|s|) := by
+  sorry
+
+/-- **Bulk-exchange size ceiling.** With mirror exchange acting in the bulk,
+the logarithmic gain of a small contrast over one doubling from count `M` to
+`2M` is the integral of `A - 2ℓ m^θ` against `d log m`. It is positive
+exactly when `M^θ < A θ log 2 / (2ℓ (2^θ - 1))`. -/
+theorem bulk_mirror_threshold (A ℓ θ M : ℝ) (hθ : 0 < θ) (hℓ : 0 < ℓ) (hM : 0 < M) :
+    (∫ m in M..(2 * M), (A * m⁻¹ - 2 * ℓ * m ^ (θ - 1))) =
+        A * Real.log 2 - 2 * ℓ * M ^ θ * ((2 : ℝ) ^ θ - 1) / θ ∧
+    (0 < A * Real.log 2 - 2 * ℓ * M ^ θ * ((2 : ℝ) ^ θ - 1) / θ ↔
+      M ^ θ < A * θ * Real.log 2 / (2 * ℓ * ((2 : ℝ) ^ θ - 1))) := by
+  sorry
+
+/-- Share potential `U(w) = ∑ w_i / (1 + k w_i)`. -/
+noncomputable def sharePotential {k : ℕ} (w : Fin k → ℝ) : ℝ :=
+  ∑ i, w i / (1 + (k : ℝ) * w i)
+
+/-- A complementary cut of the shares into `w + z` and `w - z` lowers the
+mean share potential by an explicit nonnegative amount. -/
+theorem share_cut_loss {k : ℕ} (w z : Fin k → ℝ) (hw : ∀ i, |z i| ≤ w i) :
+    sharePotential w -
+        (sharePotential (fun i => w i + z i) + sharePotential (fun i => w i - z i)) / 2 =
+      ∑ i, (k : ℝ) * (z i) ^ 2 /
+        ((1 + (k : ℝ) * w i) * (1 + (k : ℝ) * (w i + z i)) * (1 + (k : ℝ) * (w i - z i))) ∧
+    0 ≤ ∑ i, (k : ℝ) * (z i) ^ 2 /
+        ((1 + (k : ℝ) * w i) * (1 + (k : ℝ) * (w i + z i)) * (1 + (k : ℝ) * (w i - z i))) := by
+  sorry
+
+/-- Redistribution between divisions restores at most its own positive
+variation. -/
+theorem share_restoration_bound {k : ℕ} (x y : Fin k → ℝ)
+    (hx : ∀ i, 0 ≤ x i) (hy : ∀ i, 0 ≤ y i) :
+    sharePotential y - sharePotential x ≤ ∑ i, max (y i - x i) 0 := by
+  sorry
+
+/-- An allotment of `m` ordinary material sites and two large sites `A`, `B`
+to the two daughters; `true` sends a site to the first daughter. -/
+abbrev Allocation (m : ℕ) := (Fin m → Bool) × Bool × Bool
+
+/-- Number of ordinary sites received by the first daughter. -/
+def ordinaryIn {m : ℕ} (ω : Allocation m) : ℕ :=
+  (Finset.univ.filter (fun i => ω.1 i = true)).card
+
+/-- Indicator of a coin as a natural number. -/
+def coin (c : Bool) : ℕ := if c then 1 else 0
+
+/-- Molecule count (equal to the volume) received by the first daughter.
+Ordinary sites carry 4, site `A` carries `8m` and site `B` carries `4m`. -/
+def countFirst {m : ℕ} (ω : Allocation m) : ℕ :=
+  4 * ordinaryIn ω + 8 * m * coin ω.2.1 + 4 * m * coin ω.2.2
+
+/-- Molecule count received by the second daughter. -/
+def countSecond {m : ℕ} (ω : Allocation m) : ℕ :=
+  4 * (m - ordinaryIn ω) + 8 * m * coin (!ω.2.1) + 4 * m * coin (!ω.2.2)
+
+/-- Signed excess received by the first daughter. Ordinary sites carry 2. In
+the first pairing (`swap = false`) the large sites carry `(4m, 2m)`; in the
+second (`swap = true`) they carry `(2m, 4m)`. -/
+def excessFirst {m : ℕ} (swap : Bool) (ω : Allocation m) : ℕ :=
+  2 * ordinaryIn ω + (if swap then 2 * m else 4 * m) * coin ω.2.1 +
+    (if swap then 4 * m else 2 * m) * coin ω.2.2
+
+/-- Signed excess received by the second daughter. -/
+def excessSecond {m : ℕ} (swap : Bool) (ω : Allocation m) : ℕ :=
+  2 * (m - ordinaryIn ω) + (if swap then 2 * m else 4 * m) * coin (!ω.2.1) +
+    (if swap then 4 * m else 2 * m) * coin (!ω.2.2)
+
+/-- A daughter is ready if it is nonempty and its signed contrast is at
+least `2/5`. -/
+abbrev ready (count excess : ℕ) : Prop := 0 < count ∧ 2 * count ≤ 5 * excess
+
+/-- The division fails unless both daughters are ready. -/
+abbrev jointFailure {m : ℕ} (swap : Bool) (ω : Allocation m) : Prop :=
+  ¬(ready (countFirst ω) (excessFirst swap ω) ∧
+    ready (countSecond ω) (excessSecond swap ω))
+
+/-- **Marginal invisibility.** The two pairings assign the same counts and
+volumes to every site, so the two-daughter law of count and volume is the
+same function in both. Their two-daughter laws of signed excess also
+coincide. Yet among the `2^(m+2)` equally likely allotments the first pairing
+fails in exactly `2` and the second in exactly `2^(m+1) + 2`. -/
+theorem marginal_invisibility (m : ℕ) (hm : 1 ≤ m) :
+    (∀ v : ℕ × ℕ,
+      (Finset.univ.filter (fun ω : Allocation m =>
+        (excessFirst false ω, excessSecond false ω) = v)).card =
+      (Finset.univ.filter (fun ω : Allocation m =>
+        (excessFirst true ω, excessSecond true ω) = v)).card) ∧
+    (Finset.univ.filter (fun ω : Allocation m => jointFailure false ω)).card = 2 ∧
+    (Finset.univ.filter (fun ω : Allocation m => jointFailure true ω)).card =
+      2 ^ (m + 1) + 2 ∧
+    Fintype.card (Allocation m) = 2 ^ (m + 2) := by
+  sorry
+
+/-- **The one-half gap.** The joint failure probabilities are `2^(-(m+1))`
+and `1/2 + 2^(-(m+1))`: separate histograms of volume, count and contrast
+cannot certify that both daughters inherit the word. -/
+theorem marginal_invisibility_gap (m : ℕ) (hm : 1 ≤ m) :
+    ((Finset.univ.filter (fun ω : Allocation m => jointFailure false ω)).card : ℚ) /
+        (Fintype.card (Allocation m) : ℚ) = 1 / 2 ^ (m + 1) ∧
+    ((Finset.univ.filter (fun ω : Allocation m => jointFailure true ω)).card : ℚ) /
+        (Fintype.card (Allocation m) : ℚ) = 1 / 2 + 1 / 2 ^ (m + 1) := by
+  sorry
+
+/-! ## Section 5. Selection and template takeover (Theorems 4 and 5) -/
+
+/-- **Growth on a perturbed ray.** If every slot of a stationary ray satisfies
+`(b - 2ℓ - P_i - g) S_i + e_i f_i = 0` and the mean density is `p`, then the
+growth rate is `g = λ + (1/k) ∑ e_i f_i / S_i` with `λ = b - 2ℓ - p`. -/
+theorem perturbed_ray_growth {k : ℕ} (hk : 0 < k) (b ℓ p g : ℝ)
+    (P S e f : Fin k → ℝ) (hS : ∀ i, S i ≠ 0)
+    (hmean : ∑ i, P i = (k : ℝ) * p)
+    (ray : ∀ i, (b - 2 * ℓ - P i - g) * S i + e i * f i = 0) :
+    g = (b - 2 * ℓ - p) + (∑ i, e i * f i / S i) / (k : ℝ) := by
+  sorry
+
+/-- The first-order gain `c_i` of flipping one slot is positive. -/
+theorem flip_coefficient_pos (k : ℕ) (hk : 0 < k) (b p s : ℝ)
+    (hs : 0 < s) (hsp : s < p) (hpb : p < b) :
+    0 < ((p + s) / 2 * (b - (p + s) / 2) + (p - s) / 2 * (b - (p - s) / 2)) /
+      ((k : ℝ) * s) := by
+  sorry
+
+/-- **Finite flip gain.** A growth-rate gap that vanishes at zero
+perturbation and whose derivative is at least `c/2` on `(0, e)` is at least
+`c e / 2` at `e`. -/
+theorem flip_gain (gap : ℝ → ℝ) {e c : ℝ} (he : 0 < e) (zero : gap 0 = 0)
+    (hc : ContinuousOn gap (Set.Icc 0 e))
+    (hd : DifferentiableOn ℝ gap (Set.Ioo 0 e))
+    (bound : ∀ t ∈ Set.Ioo 0 e, c / 2 ≤ deriv gap t) :
+    c * e / 2 ≤ gap e := by
+  sorry
+
+/-- Expectation of a score on binary words under independent bits with
+success probabilities `ps`. -/
+def cubeExpected : List ℝ → (List Bool → ℝ) → ℝ
+  | [], f => f []
+  | p :: ps, f =>
+      (1 - p) * cubeExpected ps (fun w => f (false :: w)) +
+        p * cubeExpected ps (fun w => f (true :: w))
+
+/-- **Neutral control.** Raising every bit probability raises the
+expectation of every increasing score. A rising mean score among descendants
+of a low-score founder is therefore expected without selection. -/
+theorem cube_expected_order {ps qs : List ℝ}
+    (params : List.Forall₂ (fun a b : ℝ => 0 ≤ a ∧ a ≤ b ∧ b ≤ 1) ps qs)
+    (f g : List Bool → ℝ)
+    (scores : ∀ u v, List.Forall₂ (fun x y : Bool => x ≤ y) u v → f u ≤ g v) :
+    cubeExpected ps f ≤ cubeExpected qs g := by
+  sorry
+
+/-- In a two-position reactor the `j`-th prospective division decides the
+encounter with probability `2^(-j)`. `rankWeight I` is the probability that
+the favourable type decides it when `I j` marks the favourable events. -/
+noncomputable def rankWeight (I : ℕ → Bool) : ℝ :=
+  ∑' j : ℕ, if I j then (1 / 2 : ℝ) ^ (j + 1) else 0
+
+/-- A faster newborn facing a newborn sister owns the first event and one of
+the next two, and wins with probability at least `5/8`. -/
+theorem synchronized_newborn_advantage (I : ℕ → Bool) (h0 : I 0 = true)
+    (h12 : I 1 = true ∨ I 2 = true) : 5 / 8 ≤ rankWeight I := by
+  sorry
+
+/-- Against an aged resident that owns the first and third events, the same
+newborn wins with probability at most `3/8`. -/
+theorem aged_resident_reversal (I : ℕ → Bool) (h0 : I 0 = false)
+    (h2 : I 2 = false) : rankWeight I ≤ 3 / 8 := by
+  sorry
+
+/-- Expected weight of a newborn event at time `x` (in resident periods)
+against a resident of uniform residual age. -/
+noncomputable def phaseWeight (x : ℝ) : ℝ :=
+  (1 / 2 : ℝ) ^ ⌊x⌋₊ * (1 - (x - (⌊x⌋₊ : ℝ)) / 2)
+
+/-- Probability that a newborn of period ratio `ρ = τ_f / τ_s` replaces a
+resident sampled at uniform phase. -/
+noncomputable def invasionProbability (ρ : ℝ) : ℝ :=
+  ∑' m : ℕ, (1 / 2 : ℝ) ^ (m + 1) * phaseWeight (((m : ℝ) + 1) * ρ)
+
+/-- The invasion series converges. -/
+theorem invasion_series_summable (ρ : ℝ) (hρ : 0 ≤ ρ) :
+    Summable (fun m : ℕ => (1 / 2 : ℝ) ^ (m + 1) * phaseWeight (((m : ℝ) + 1) * ρ)) := by
+  sorry
+
+/-- The invasion probability is strictly decreasing in the period ratio. -/
+theorem invasion_strictAnti : StrictAntiOn invasionProbability (Set.Ici 0) := by
+  sorry
+
+/-- The invasion probability is continuous in the period ratio. -/
+theorem invasion_continuous : ContinuousOn invasionProbability (Set.Ici 0) := by
+  sorry
+
+/-- Exact values. At equal periods a newborn wins one encounter in three. -/
+theorem invasion_values :
+    invasionProbability 0 = 1 ∧ invasionProbability (3 / 5) = 661 / 1275 ∧
+      invasionProbability (2 / 3) = 15 / 31 ∧ invasionProbability 1 = 1 / 3 := by
+  sorry
+
+/-- **Renewal-age invasion law.** There is a threshold `ρ_*` strictly between
+`3/5` and `2/3` such that a newborn wins with probability above one half
+exactly when its period ratio is below `ρ_*`. -/
+theorem invasion_threshold :
+    ∃ ρs : ℝ, 3 / 5 < ρs ∧ ρs < 2 / 3 ∧ invasionProbability ρs = 1 / 2 ∧
+      ∀ ρ : ℝ, 0 ≤ ρ → (1 / 2 < invasionProbability ρ ↔ ρ < ρs) := by
+  sorry
+
+/-- Holdings of the shared stock: free monomer, compositional residents and
+template symbols (masters and unfinished copies). -/
+structure Inventory where
+  free : ℤ
+  compositional : ℤ
+  template : ℤ
+
+/-- Total stock. -/
+def Inventory.total (s : Inventory) : ℤ := s.free + s.compositional + s.template
+
+/-- The events of the shared-stock competition. -/
+inductive StockEvent
+  /-- a resident reaction adds `n` units (`n < 0` for its reverse) -/
+  | resident (n : ℤ)
+  /-- a template copy incorporates one unit -/
+  | incorporate
+  /-- a failed copy or a surplus genome of `n` symbols is recycled -/
+  | recycleTemplate (n : ℤ)
+  /-- a displaced compositional cell or discarded sister of `n` units is recycled -/
+  | recycleCompositional (n : ℤ)
+
+/-- Effect of one event on the holdings. -/
+def stockStep (s : Inventory) : StockEvent → Inventory
+  | .resident n => ⟨s.free - n, s.compositional + n, s.template⟩
+  | .incorporate => ⟨s.free - 1, s.compositional, s.template + 1⟩
+  | .recycleTemplate n => ⟨s.free + n, s.compositional, s.template - n⟩
+  | .recycleCompositional n => ⟨s.free + n, s.compositional - n, s.template⟩
+
+/-- **Mass conservation.** Every finite history of events leaves the total
+stock unchanged. -/
+theorem monomer_conservation (s : Inventory) (events : List StockEvent) :
+    (events.foldl stockStep s).total = s.total := by
+  sorry
+
+/-- **Monotone fixation.** If `w m` is the probability of `m` completed
+template attempts before the competing division, the digital fixation
+probability `1 - ∑ w_m (1 - q/2)^m` is strictly increasing in the master
+fidelity `q` as soon as some positive number of attempts has positive
+probability. -/
+theorem fixation_strict_mono (N : ℕ) (w : ℕ → ℝ) (hw : ∀ m, 0 ≤ w m)
+    (m₀ : ℕ) (hm₀ : 1 ≤ m₀) (hm₀N : m₀ < N) (hpos : 0 < w m₀)
+    {q₁ q₂ : ℝ} (h0 : 0 ≤ q₁) (h12 : q₁ < q₂) (h2 : q₂ ≤ 1) :
+    1 - ∑ m ∈ Finset.range N, w m * (1 - q₁ / 2) ^ m <
+      1 - ∑ m ∈ Finset.range N, w m * (1 - q₂ / 2) ^ m := by
+  sorry
+
+/-- **Critical specificity.** For a template of length `k` copied with
+per-site specificity `s`, the master fidelity `(s/(1+s))^k` exceeds a
+critical value `q_*` exactly when `s > q_*^(1/k) / (1 - q_*^(1/k))`. -/
+theorem critical_specificity (k : ℕ) (hk : k ≠ 0) (qs s : ℝ)
+    (hq0 : 0 < qs) (hq1 : qs < 1) (hs : 0 ≤ s) :
+    qs < (s / (1 + s)) ^ k ↔
+      qs ^ (1 / (k : ℝ)) / (1 - qs ^ (1 / (k : ℝ))) < s := by
+  sorry
+
+/-- Long-template survival factor after `x` raw genome equivalents of
+throughput: `z^⌊x⌋` between block boundaries, and the average of the two
+adjacent values at an exact boundary, where Poisson fluctuations split
+evenly. -/
+noncomputable def blockWeight (z x : ℝ) : ℝ :=
+  if (⌊x⌋₊ : ℝ) = x then (z ^ (⌊x⌋₊ - 1) + z ^ ⌊x⌋₊) / 2 else z ^ ⌊x⌋₊
+
+/-- Limiting probability that the compositional founder is not displaced, at
+throughput `ν` genome equivalents per compositional doubling and
+`z = 1 - q/2`. The competing division occurs at the `g`-th doubling with
+probability `2^(-g)`. -/
+noncomputable def compositionalWin (ν z : ℝ) : ℝ :=
+  ∑' g : ℕ, (1 / 2 : ℝ) ^ (g + 1) * blockWeight z (ν * ((g : ℝ) + 1))
+
+/-- **Integer-throughput law.** For integer throughput `n ≥ 1` the series
+sums to `z^(n-1) (1 + z) / (2 (2 - z^n))`. -/
+theorem integer_throughput_law (n : ℕ) (hn : 1 ≤ n) (z : ℝ) (hz0 : 0 ≤ z)
+    (hz1 : z ≤ 1) :
+    compositionalWin (n : ℝ) z = z ^ (n - 1) * (1 + z) / (2 * (2 - z ^ n)) := by
+  sorry
+
+/-- The two architectures tie exactly on the curve `2 z^n + z^(n-1) = 2`. -/
+theorem throughput_tie_polynomial (n : ℕ) (hn : 1 ≤ n) (z : ℝ) (hz0 : 0 ≤ z)
+    (hz1 : z ≤ 1) :
+    compositionalWin (n : ℝ) z = 1 / 2 ↔ 2 * z ^ n + z ^ (n - 1) = 2 := by
+  sorry
+
+/-- **The throughput-one cliff.** With perfect copying (`z = 1/2`) the
+compositional founder keeps at least `2/3` below one genome equivalent per
+doubling, exactly `1/2` at one, and at most `1/3` above one. The digital
+fixation probability therefore jumps from at most `1/3` to at least `2/3`. -/
+theorem throughput_one_cliff (ν : ℝ) (hν : 0 < ν) :
+    (ν < 1 → 2 / 3 ≤ compositionalWin ν (1 / 2)) ∧
+    (ν = 1 → compositionalWin ν (1 / 2) = 1 / 2) ∧
+    (1 < ν → compositionalWin ν (1 / 2) ≤ 1 / 3) := by
+  sorry
+
+/-- At throughput one, any imperfect copying leaves the compositional
+founder ahead. -/
+theorem unit_throughput_no_advantage (z : ℝ) (hz : 1 / 2 < z) (hz1 : z ≤ 1) :
+    1 / 2 < compositionalWin 1 z := by
+  sorry
+
+/-- **Critical fidelity.** For every integer throughput `n ≥ 2` the tie
+polynomial has exactly one root `z_*` in `(1/2, 1)`; the critical master
+fidelity is `q_∞ = 2 (1 - z_*)`. -/
+theorem critical_fidelity_root (n : ℕ) (hn : 2 ≤ n) :
+    ∃! z : ℝ, 1 / 2 < z ∧ z < 1 ∧ 2 * z ^ n + z ^ (n - 1) = 2 := by
+  sorry
+
+/-- At throughput two the root is `(√17 - 1)/4`. -/
+theorem throughput_two_root :
+    2 * ((Real.sqrt 17 - 1) / 4) ^ 2 + ((Real.sqrt 17 - 1) / 4) ^ (2 - 1) = 2 ∧
+      1 / 2 < (Real.sqrt 17 - 1) / 4 ∧ (Real.sqrt 17 - 1) / 4 < 1 := by
+  sorry
+
+end OriginOfLife
