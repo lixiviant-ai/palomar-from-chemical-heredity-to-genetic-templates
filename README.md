@@ -1,4 +1,4 @@
-# Formal statements for *Concentration, division, and the passage from compositional to digital heredity*
+# From Chemical Heredity to Genetic Templates
 
 This is the Lean 4 package that accompanies the paper by Michael Mislan (Lixiviant Research). It contains 49 theorems about a reversible chemical reaction network with `k` binary slots, a maintained fuel bath and division at a count threshold. Every theorem is stated in `Challenge.lean` and proved in `Solution.lean`.
 

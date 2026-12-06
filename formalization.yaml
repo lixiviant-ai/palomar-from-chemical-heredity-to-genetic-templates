@@ -1,6 +1,6 @@
 version: v0.4
 project:
-  name: Concentration, division, and the passage from compositional to digital heredity
+  name: From Chemical Heredity to Genetic Templates
   description: This Lean formalization proves 49 identities, inequalities and order properties used
     in a model of compositional heredity. Results include the dependence of stationary storage capacity
     on shared versus local volume, exact bounds for encounter ranks, and the existence and uniqueness
@@ -23,7 +23,7 @@ classification:
   - 80A30
   - 68V20
 sources:
-- title: Concentration, division, and the passage from compositional to digital heredity
+- title: From Chemical Heredity to Genetic Templates
   authors:
   - Michael Mislan
   type: research manuscript

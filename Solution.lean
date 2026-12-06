@@ -19,11 +19,10 @@ public import OriginOfLifeMonograph.BoundedDensityPhases
 public import OriginOfLifeMonograph.SelectionAndTakeover
 
 /-!
-# From reversible chemistry to digital heredity: the formal statements
+# From Chemical Heredity to Genetic Templates
 
 This file is the statement-only specification that accompanies the monograph
-*Concentration, division and the passage from compositional to digital
-heredity*. This is the solution file: the definitions and statements are those of
+*From Chemical Heredity to Genetic Templates*. This is the solution file: the definitions and statements are those of
 `Challenge.lean`, character for character, and every theorem is proved.
 The proofs live in the library `OriginOfLifeMonograph`.
 

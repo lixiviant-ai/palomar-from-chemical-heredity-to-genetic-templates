@@ -13,11 +13,10 @@ public import Mathlib.Data.Fintype.Pi
 public import Mathlib.Algebra.Order.Floor.Semiring
 
 /-!
-# From reversible chemistry to digital heredity: the formal statements
+# From Chemical Heredity to Genetic Templates
 
 This file is the statement-only specification that accompanies the monograph
-*Concentration, division and the passage from compositional to digital
-heredity*. It contains definitions and theorem statements and no proofs:
+*From Chemical Heredity to Genetic Templates*. It contains definitions and theorem statements and no proofs:
 every theorem body is `sorry` here and is proved, with the identical
 statement, in `Solution.lean`.
 
